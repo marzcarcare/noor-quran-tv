@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.marzcarcare.noorquran.tv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.marzcarcare.noorquran.tv'
+        minSdk 21
+        targetSdk 34
+        versionCode((System.getenv('NQ_BUILD') ?: '1') as int)
+        versionName((System.getenv('NQ_VERSION') ?: '1.0'))
+    }
+    signingConfigs {
+        // Fixed key kept in the repo, so every new APK installs over the old one (settings & last place kept).
+        // Before Google Play: use your own private key (see README).
+        noor {
+            storeFile file('../signing/noortv.keystore')
+            storePassword 'noorquran'
+            keyAlias 'noortv'
+            keyPassword 'noorquran'
+        }
+    }
+    buildTypes {
+        debug { minifyEnabled false; signingConfig signingConfigs.noor }
+        release { minifyEnabled false; signingConfig signingConfigs.noor }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    aaptOptions { noCompress 'json', 'woff2' }
+}

@@ -1,0 +1,455 @@
+package com.marzcarcare.noorquran.tv;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
+import android.provider.MediaStore;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Noor Quran TV — plays Quran recitation from a USB pendrive, fully offline.
+ * The screens are drawn by assets/index.html (WebView); this class finds the
+ * mp3 files on the pendrive and plays them with Android's own MediaPlayer.
+ *
+ * Pendrive layout:  NoorQuranTV/<Reciter_Folder>/001.mp3 … 114.mp3
+ */
+public class MainActivity extends Activity {
+
+    static final String ROOT = "NoorQuranTV";
+    static final Pattern MP3 = Pattern.compile("^0*(\\d{1,3})\\.mp3$", Pattern.CASE_INSENSITIVE);
+
+    WebView web;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    MediaPlayer mp;
+    final Object lock = new Object();
+    volatile boolean prepared = false;
+    volatile boolean playing = false;
+    volatile int lastPos = 0;
+    volatile int duration = 0;
+    String currentSrc = null;
+
+    final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            // Give the TV a moment to finish mounting/scanning the pendrive
+            ui.postDelayed(() -> js("window.onUsbChanged&&onUsbChanged()"), 1500);
+            ui.postDelayed(() -> js("window.onUsbChanged&&onUsbChanged()"), 6000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF12110F);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100);
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(), "NQ");
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+        web.requestFocus(View.FOCUS_DOWN);
+
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_MEDIA_MOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_REMOVED);
+        f.addAction(Intent.ACTION_MEDIA_EJECT);
+        f.addAction(Intent.ACTION_MEDIA_BAD_REMOVAL);
+        f.addAction(Intent.ACTION_MEDIA_SCANNER_FINISHED);
+        f.addDataScheme("file");
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(usbReceiver, f, Context.RECEIVER_EXPORTED);
+        else registerReceiver(usbReceiver, f);
+
+        askPermission();
+    }
+
+    void askPermission() {
+        if (Build.VERSION.SDK_INT < 23 || hasPermission()) return;
+        String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+        requestPermissions(new String[]{p}, 7);
+    }
+
+    boolean hasPermission() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+        return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        js("window.onUsbChanged&&onUsbChanged()");
+    }
+
+    void js(final String code) {
+        ui.post(() -> { if (web != null) web.evaluateJavascript(code, null); });
+    }
+
+    // ---------- remote control keys ----------
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        String k = null;
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_HEADSETHOOK: k = "playpause"; break;
+            case KeyEvent.KEYCODE_MEDIA_PLAY: k = "play"; break;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_STOP: k = "pause"; break;
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+            case KeyEvent.KEYCODE_CHANNEL_UP: k = "nextsurah"; break;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_CHANNEL_DOWN: k = "prevsurah"; break;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: k = "nextayah"; break;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: k = "prevayah"; break;
+            case KeyEvent.KEYCODE_MENU:
+            case KeyEvent.KEYCODE_INFO:
+            case KeyEvent.KEYCODE_GUIDE: k = "menu"; break;
+        }
+        if (k != null) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) js("window.NQkey&&NQkey('" + k + "')");
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("window.NQback?NQback():false", v -> {
+            if (!"true".equals(v)) {
+                stopAudio();
+                finish();
+            }
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Leaving the app (Home button): remember the place and pause
+        js("window.NQleave&&NQleave()");
+        pauseAudio();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        js("window.onUsbChanged&&onUsbChanged()");
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(usbReceiver); } catch (Exception ignored) {}
+        stopAudio();
+        if (web != null) { web.destroy(); web = null; }
+        super.onDestroy();
+    }
+
+    // ---------- audio ----------
+    void playAudio(final String src, final int startMs) {
+        ui.post(() -> {
+            synchronized (lock) {
+                try {
+                    if (mp != null && src.equals(currentSrc) && prepared) {
+                        mp.seekTo(startMs);
+                        mp.start();
+                        playing = true;
+                        keepScreenOn(true);
+                        js("window.onAudio&&onAudio('playing')");
+                        return;
+                    }
+                    releasePlayer();
+                    mp = new MediaPlayer();
+                    if (Build.VERSION.SDK_INT >= 21) {
+                        mp.setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                    }
+                    mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+                    if (src.startsWith("content:")) mp.setDataSource(MainActivity.this, Uri.parse(src));
+                    else mp.setDataSource(src);
+                    currentSrc = src;
+                    prepared = false;
+                    duration = 0;
+                    lastPos = startMs;
+                    mp.setOnPreparedListener(p -> {
+                        synchronized (lock) {
+                            prepared = true;
+                            duration = p.getDuration();
+                            if (startMs > 0) p.seekTo(startMs);
+                            p.start();
+                            playing = true;
+                        }
+                        keepScreenOn(true);
+                        js("window.onAudio&&onAudio('playing')");
+                    });
+                    mp.setOnCompletionListener(p -> {
+                        playing = false;
+                        js("window.onAudio&&onAudio('ended')");
+                    });
+                    mp.setOnErrorListener((p, what, extra) -> {
+                        playing = false;
+                        js("window.onAudio&&onAudio('error')");
+                        return true;
+                    });
+                    mp.prepareAsync();
+                } catch (Exception ex) {
+                    playing = false;
+                    js("window.onAudio&&onAudio('error')");
+                }
+            }
+        });
+    }
+
+    void pauseAudio() {
+        synchronized (lock) {
+            try {
+                if (mp != null && prepared && mp.isPlaying()) { lastPos = mp.getCurrentPosition(); mp.pause(); }
+            } catch (Exception ignored) {}
+            playing = false;
+        }
+        keepScreenOn(false);
+    }
+
+    void stopAudio() {
+        synchronized (lock) { releasePlayer(); }
+        keepScreenOn(false);
+    }
+
+    void releasePlayer() {
+        if (mp != null) {
+            try { mp.reset(); mp.release(); } catch (Exception ignored) {}
+            mp = null;
+        }
+        prepared = false;
+        playing = false;
+        currentSrc = null;
+    }
+
+    void keepScreenOn(final boolean on) {
+        ui.post(() -> {
+            if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
+    // ---------- finding the pendrive ----------
+    Set<File> storageRoots() {
+        Set<File> roots = new LinkedHashSet<>();
+        try {
+            if (Build.VERSION.SDK_INT >= 24) {
+                StorageManager sm = (StorageManager) getSystemService(Context.STORAGE_SERVICE);
+                for (StorageVolume v : sm.getStorageVolumes()) {
+                    File d = null;
+                    if (Build.VERSION.SDK_INT >= 30) d = v.getDirectory();
+                    else {
+                        try { d = (File) v.getClass().getMethod("getPathFile").invoke(v); } catch (Exception ignored) {}
+                    }
+                    if (d != null) roots.add(d);
+                }
+            }
+        } catch (Exception ignored) {}
+        try {
+            File[] dirs = getExternalFilesDirs(null);
+            if (dirs != null) for (File d : dirs) {
+                if (d == null) continue;
+                String p = d.getAbsolutePath();
+                int i = p.indexOf("/Android/");
+                if (i > 0) roots.add(new File(p.substring(0, i)));
+            }
+        } catch (Exception ignored) {}
+        for (String base : new String[]{"/storage", "/mnt/media_rw", "/mnt/usb", "/mnt/usb_storage", "/mnt/sdcard", "/mnt"}) {
+            try {
+                File[] list = new File(base).listFiles();
+                if (list != null) for (File d : list) {
+                    String n = d.getName();
+                    if (n.equals("self") || n.equals("emulated")) continue;
+                    if (d.isDirectory()) roots.add(d);
+                }
+            } catch (Exception ignored) {}
+        }
+        try { roots.add(Environment.getExternalStorageDirectory()); } catch (Exception ignored) {}
+        return roots;
+    }
+
+    /** {"folders":{"Mishary_Alafasy":{"1":["/storage/ABCD-1234/NoorQuranTV/Mishary_Alafasy/001.mp3",839808],…}}, "roots":[…], "perm":true} */
+    String scanUsb() {
+        Map<String, JSONObject> folders = new LinkedHashMap<>();
+        JSONArray seenRoots = new JSONArray();
+        // 1) Direct folder listing (works on most TVs)
+        for (File r : storageRoots()) {
+            try {
+                File base = new File(r, ROOT);
+                File[] subs = base.listFiles();
+                if (subs == null) continue;
+                seenRoots.put(r.getAbsolutePath());
+                for (File sub : subs) {
+                    if (!sub.isDirectory()) continue;
+                    File[] files = sub.listFiles();
+                    if (files == null) continue;
+                    for (File f : files) {
+                        Matcher m = MP3.matcher(f.getName());
+                        if (!m.matches()) continue;
+                        int n = Integer.parseInt(m.group(1));
+                        if (n < 1 || n > 114) continue;
+                        JSONObject o = folders.get(sub.getName());
+                        if (o == null) { o = new JSONObject(); folders.put(sub.getName(), o); }
+                        if (!o.has(String.valueOf(n))) o.put(String.valueOf(n), new JSONArray().put(f.getAbsolutePath()).put(f.length()));
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        // 2) Android's media library (needed on new Android versions)
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                for (String vol : MediaStore.getExternalVolumeNames(this)) {
+                    Uri uri = MediaStore.Audio.Media.getContentUri(vol);
+                    String[] proj = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE};
+                    try (Cursor c = getContentResolver().query(uri, proj, MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", new String[]{ROOT + "/%"}, null)) {
+                        if (c == null) continue;
+                        while (c.moveToNext()) addFromStore(folders, c.getString(1), c.getString(2), ContentUris.withAppendedId(uri, c.getLong(0)).toString(), c.getLong(3));
+                    } catch (Exception ignored) {}
+                }
+            } else {
+                Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+                String[] proj = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.SIZE};
+                try (Cursor c = getContentResolver().query(uri, proj, MediaStore.MediaColumns.DATA + " LIKE ?", new String[]{"%/" + ROOT + "/%"}, null)) {
+                    if (c != null) while (c.moveToNext()) {
+                        String path = c.getString(1);
+                        if (path == null) continue;
+                        int i = path.indexOf("/" + ROOT + "/");
+                        String rel = path.substring(i + 1, path.lastIndexOf('/') + 1);
+                        addFromStore(folders, rel, path.substring(path.lastIndexOf('/') + 1), path, c.getLong(2));
+                    }
+                } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+        try {
+            JSONObject out = new JSONObject();
+            JSONObject fo = new JSONObject();
+            for (Map.Entry<String, JSONObject> e : folders.entrySet()) fo.put(e.getKey(), e.getValue());
+            out.put("folders", fo);
+            out.put("roots", seenRoots);
+            out.put("perm", hasPermission());
+            out.put("sdk", Build.VERSION.SDK_INT);
+            return out.toString();
+        } catch (Exception e) {
+            return "{\"folders\":{}}";
+        }
+    }
+
+    void addFromStore(Map<String, JSONObject> folders, String rel, String name, String src, long size) {
+        try {
+            if (rel == null || name == null) return;
+            String[] parts = rel.split("/");
+            if (parts.length < 2 || !parts[0].equalsIgnoreCase(ROOT)) return;
+            Matcher m = MP3.matcher(name);
+            if (!m.matches()) return;
+            int n = Integer.parseInt(m.group(1));
+            if (n < 1 || n > 114) return;
+            JSONObject o = folders.get(parts[1]);
+            if (o == null) { o = new JSONObject(); folders.put(parts[1], o); }
+            if (!o.has(String.valueOf(n))) o.put(String.valueOf(n), new JSONArray().put(src).put(size));
+        } catch (Exception ignored) {}
+    }
+
+    // ---------- bridge used by index.html ----------
+    class Bridge {
+        @JavascriptInterface public String scan() { return scanUsb(); }
+        @JavascriptInterface public boolean hasPerm() { return hasPermission(); }
+        @JavascriptInterface public void askPerm() { ui.post(MainActivity.this::askPermission); }
+
+        @JavascriptInterface public String asset(String path) {
+            try (InputStream in = getAssets().open(path)) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                return b.toString("UTF-8");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface public void play(String src, int ms) { playAudio(src, Math.max(0, ms)); }
+        @JavascriptInterface public void pause() { pauseAudio(); js("window.onAudio&&onAudio('paused')"); }
+        @JavascriptInterface public void resume() {
+            ui.post(() -> {
+                synchronized (lock) {
+                    try {
+                        if (mp != null && prepared) { mp.start(); playing = true; keepScreenOn(true); js("window.onAudio&&onAudio('playing')"); }
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+        @JavascriptInterface public void stop() { stopAudio(); }
+        @JavascriptInterface public void seek(int ms) {
+            ui.post(() -> {
+                synchronized (lock) {
+                    try { if (mp != null && prepared) { mp.seekTo(Math.max(0, ms)); lastPos = ms; } } catch (Exception ignored) {}
+                }
+            });
+        }
+        @JavascriptInterface public int pos() {
+            synchronized (lock) {
+                try { if (mp != null && prepared) lastPos = mp.getCurrentPosition(); } catch (Exception ignored) {}
+                return lastPos;
+            }
+        }
+        @JavascriptInterface public int dur() { return duration; }
+        @JavascriptInterface public boolean isPlaying() { return playing; }
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName + " (build " + getPackageManager().getPackageInfo(getPackageName(), 0).versionCode + ")"; }
+            catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void exit() { ui.post(() -> { stopAudio(); finish(); }); }
+    }
+}

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Noor Quran TV</title>
+<style>
+@font-face{font-family:"QPCHafs";src:url("fonts/qpc-hafs.woff2") format("woff2");font-display:block}
+:root{
+  --ink:#12110f;--ink2:#1b1a17;--card:#24221e;--line:#3a362e;
+  --sand:#f3ead8;--sand2:#d9ceb6;--mute:#9c927e;--gold:#c9a24a;--gold2:#e7c873;--green:#1f4d3f;--red:#c0573f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:2.1vh}
+html,body{height:100%;background:var(--ink);color:var(--sand);font-family:"Noto Sans Tamil","Roboto",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+.ar{font-family:"QPCHafs","Noto Naskh Arabic",serif;direction:rtl}
+
+/* ---------- focus ---------- */
+[data-f]{outline:none;transition:transform .12s,box-shadow .12s,background .12s,border-color .12s}
+[data-f].fx{box-shadow:0 0 0 .22rem var(--gold2),0 .6rem 1.6rem rgba(0,0,0,.55);transform:scale(1.045);z-index:2;position:relative}
+
+/* ---------- home ---------- */
+#home{overflow:hidden}
+#homeScroll{position:absolute;inset:0;overflow:hidden;padding:2.2rem 3.4rem 3rem}
+.top{display:flex;align-items:center;gap:1.2rem;margin-bottom:1.6rem}
+.logo{width:3.4rem;height:3.4rem;border-radius:.8rem;background:var(--green);display:grid;place-items:center;font-size:2rem;color:var(--gold2)}
+.brand b{font-size:1.9rem;letter-spacing:.02em}
+.brand span{display:block;color:var(--gold);font-size:1rem;letter-spacing:.2em;text-transform:uppercase}
+.pill{margin-left:auto;padding:.5rem 1.1rem;border-radius:2rem;background:var(--card);border:1px solid var(--line);font-size:1rem;color:var(--sand2)}
+.pill.ok{border-color:var(--green);color:#bfe3cf}
+.pill.no{border-color:var(--red);color:#f0b7a8}
+h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;margin:1.6rem 0 .8rem;font-weight:600}
+
+.cont{display:flex;align-items:center;gap:1.4rem;background:linear-gradient(120deg,#2c2516,#1f1d19);border:1px solid #5a4a26;border-radius:1.2rem;padding:1.2rem 1.6rem;max-width:62rem}
+.cont .play{width:3.6rem;height:3.6rem;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-size:1.6rem;flex:none}
+.cont b{font-size:1.5rem;display:block}
+.cont small{font-size:1.05rem;color:var(--sand2)}
+.cont.dim{opacity:.55}
+
+.rrow{display:flex;gap:1.2rem;flex-wrap:wrap}
+.rcard{min-width:20rem;background:var(--card);border:2px solid var(--line);border-radius:1.1rem;padding:1rem 1.3rem;position:relative}
+.rcard b{font-size:1.35rem;display:block}
+.rcard small{display:block;color:var(--mute);font-size:.95rem;margin-top:.2rem}
+.rcard .tag{display:inline-block;margin-top:.55rem;font-size:.85rem;padding:.15rem .6rem;border-radius:1rem;background:#2f3a2f;color:#bfe3cf}
+.rcard .tag.ao{background:#3a2f22;color:#f2cf98}
+.rcard.sel{border-color:var(--gold)}
+.rcard.sel::after{content:"✓";position:absolute;top:.6rem;right:.9rem;color:var(--gold2);font-size:1.4rem;font-weight:700}
+
+#grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.9rem}
+.st{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.75rem .9rem;display:grid;grid-template-columns:2.4rem 1fr;grid-template-rows:auto auto;column-gap:.7rem;align-items:center;min-height:5.2rem}
+.st .n{grid-row:1/3;width:2.4rem;height:2.4rem;border-radius:.6rem;background:#2f2b23;color:var(--gold2);display:grid;place-items:center;font-size:1rem;font-weight:700}
+.st b{font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.st>div{min-width:0}
+.st .ar{font-size:1.45rem;color:var(--sand2);text-align:left;line-height:1.2}
+.st small{color:var(--mute);font-size:.85rem}
+.st .meta{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem}
+.st.off{opacity:.3}
+.st.last{border-color:var(--gold)}
+
+.setrow{display:flex;gap:1rem;flex-wrap:wrap}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:.8rem 1.3rem;font-size:1.1rem;color:var(--sand)}
+.btn i{font-style:normal;color:var(--gold2);margin-left:.5rem}
+.btn.gold{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
+
+.empty{max-width:62rem;background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:1.6rem 2rem;line-height:1.6;font-size:1.15rem}
+.empty b{color:var(--gold2)}
+.empty code{background:#151410;padding:.1rem .5rem;border-radius:.4rem;color:#f2cf98;font-family:monospace}
+.empty .btns{display:flex;gap:1rem;margin-top:1.2rem}
+.foot{margin-top:2rem;color:var(--mute);font-size:.85rem;line-height:1.6}
+
+/* ---------- player (focus mode) ---------- */
+#player{background:radial-gradient(ellipse at 50% 35%,#211e17 0%,var(--ink) 70%)}
+.ptop{position:absolute;top:1.6rem;left:3rem;right:3rem;display:flex;align-items:center;gap:1rem;font-size:1.15rem;color:var(--sand2)}
+.ptop b{color:var(--sand);font-size:1.35rem}
+.ptop .ar{font-size:1.7rem;color:var(--gold2)}
+.ptop .sp{flex:1}
+.badge{padding:.3rem .9rem;border-radius:1rem;background:#2a261e;border:1px solid var(--line);font-size:1rem}
+#stage{position:absolute;top:5.5rem;bottom:8.6rem;left:4rem;right:4rem;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1.4rem}
+#arBox{width:100%;display:flex;justify-content:center;align-items:center;max-height:62%;overflow:hidden}
+#arText{font-size:4rem;line-height:2;color:var(--sand);word-spacing:.12em}
+#arText .w{transition:color .15s,text-shadow .15s;padding:0 .04em;border-radius:.3em}
+#arText .w.done{color:#b9ae97}
+#arText .w.now{color:var(--gold2);text-shadow:0 0 .5em rgba(231,200,115,.45)}
+#arText .end{color:var(--gold);font-size:.7em;margin:0 .2em}
+#trBox{max-width:78rem;display:flex;flex-direction:column;gap:.7rem;overflow:hidden}
+.tr{font-size:1.55rem;line-height:1.55;color:var(--sand2)}
+.tr.ta{font-size:1.5rem}
+.tr.en{color:#cfc4ad}
+.bism{font-size:3.2rem;color:var(--gold2)}
+.note{font-size:1.05rem;color:#f2cf98;background:#2a2216;border:1px solid #5a4a26;padding:.4rem 1rem;border-radius:1rem}
+.pbot{position:absolute;left:3rem;right:3rem;bottom:1.6rem}
+.bar{height:.45rem;background:#2e2a22;border-radius:1rem;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.prow{display:flex;align-items:center;gap:1.2rem;margin-top:.8rem;font-size:1.05rem;color:var(--mute)}
+.pst{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-size:1.2rem;flex:none}
+.hints{margin-left:auto;display:flex;gap:1.3rem}
+.hints span b{color:var(--sand2);background:#2a261e;border:1px solid var(--line);border-radius:.4rem;padding:0 .45rem;margin-right:.35rem;font-weight:600}
+#toast{position:absolute;top:1.4rem;left:50%;transform:translateX(-50%);background:#2c2516;border:1px solid var(--gold);color:var(--sand);padding:.6rem 1.4rem;border-radius:1.2rem;font-size:1.2rem;opacity:0;transition:opacity .25s;z-index:9;pointer-events:none}
+#toast.on{opacity:1}
+#doneBox{display:none;flex-direction:column;align-items:center;gap:1rem}
+#doneBox b{font-size:2rem;color:var(--gold2)}
+#doneBox span{font-size:1.2rem;color:var(--sand2)}
+
+/* ---------- menu overlay ---------- */
+#menu{position:absolute;inset:0;background:rgba(10,9,8,.82);display:none;align-items:center;justify-content:center;z-index:8}
+#menu.on{display:flex}
+.mbox{background:var(--ink2);border:1px solid var(--line);border-radius:1.4rem;padding:1.6rem 2rem;min-width:34rem;display:flex;flex-direction:column;gap:.9rem}
+.mbox h3{color:var(--gold);font-size:1.2rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.3rem}
+.mbox .btn{display:flex;justify-content:space-between;font-size:1.25rem}
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<div id="home" class="screen on">
+  <div id="homeScroll">
+    <div class="top">
+      <div class="logo">۞</div>
+      <div class="brand"><b>Noor Quran</b><span>TV · Offline</span></div>
+      <div id="usbPill" class="pill">…</div>
+    </div>
+    <div id="homeBody"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+</div>
+
+<!-- ================= PLAYER ================= -->
+<div id="player" class="screen">
+  <div class="ptop">
+    <span class="badge" id="pNum">1</span>
+    <b id="pName">Al-Fatihah</b>
+    <span class="ar" id="pAr">الفاتحة</span>
+    <span class="sp"></span>
+    <span id="pRec">Mishary</span>
+    <span class="badge" id="pAyah">1 / 7</span>
+    <span class="badge" id="pRep" style="display:none"></span>
+  </div>
+  <div id="stage">
+    <div id="arBox"><div id="arText" class="ar"></div></div>
+    <div id="trBox"></div>
+    <div id="pNote" class="note" style="display:none"></div>
+    <div id="doneBox"><b id="doneT"></b><span id="doneS"></span></div>
+  </div>
+  <div class="pbot">
+    <div class="bar"><i id="pBar"></i></div>
+    <div class="prow">
+      <div class="pst" id="pSt">▶</div>
+      <span id="pTime">0:00 / 0:00</span>
+      <div class="hints" id="hints"></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<!-- ================= MENU ================= -->
+<div id="menu"><div class="mbox" id="mbox"></div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Noor Quran TV — offline Quran player for Android TV.
+   Audio comes from a USB pendrive: NoorQuranTV/<Reciter>/001.mp3 … 114.mp3
+   Text, translations and word timing are inside the app.
+   Only the last playing place is saved (no users/profiles).
+   ============================================================ */
+
+/* ---------- browser preview (no Android): fake bridge so the screens can be checked on a PC ---------- */
+if (!window.NQ) {
+  const fake = { t0: 0, at: 0, playing: false, src: null };
+  const all = {}; for (let i = 1; i <= 114; i++) all[i] = ["x/" + i, 0];
+  window.NQ = {
+    scan: () => JSON.stringify({ folders: location.hash.includes("nousb") ? {} : { Mishary_Alafasy: all, Islam_Sobhi: all }, perm: true, roots: ["/storage/DEMO-USB"] }),
+    hasPerm: () => true, askPerm() {},
+    asset(p) { try { const x = new XMLHttpRequest(); x.open("GET", p, false); x.send(); return x.status < 300 ? x.responseText : ""; } catch (e) { return ""; } },
+    play(src, ms) { fake.src = src; fake.at = ms; fake.t0 = performance.now(); fake.playing = true; setTimeout(() => onAudio("playing"), 50); },
+    pause() { fake.at = this.pos(); fake.playing = false; onAudio("paused"); },
+    resume() { fake.t0 = performance.now(); fake.playing = true; onAudio("playing"); },
+    stop() { fake.playing = false; },
+    seek(ms) { fake.at = ms; fake.t0 = performance.now(); },
+    pos() { return Math.round(fake.playing ? fake.at + (performance.now() - fake.t0) * (window.SPEED || 1) : fake.at); },
+    dur() { return 600000; }, isPlaying() { return fake.playing; }, version() { return "preview"; }, exit() {}
+  };
+}
+
+/* ---------- surah names ---------- */
+const SN = "Al-Fatihah|Al-Baqarah|Al 'Imran|An-Nisa|Al-Ma'idah|Al-An'am|Al-A'raf|Al-Anfal|At-Tawbah|Yunus|Hud|Yusuf|Ar-Ra'd|Ibrahim|Al-Hijr|An-Nahl|Al-Isra|Al-Kahf|Maryam|Taha|Al-Anbiya|Al-Hajj|Al-Mu'minun|An-Nur|Al-Furqan|Ash-Shu'ara|An-Naml|Al-Qasas|Al-'Ankabut|Ar-Rum|Luqman|As-Sajdah|Al-Ahzab|Saba|Fatir|Ya-Sin|As-Saffat|Sad|Az-Zumar|Ghafir|Fussilat|Ash-Shura|Az-Zukhruf|Ad-Dukhan|Al-Jathiyah|Al-Ahqaf|Muhammad|Al-Fath|Al-Hujurat|Qaf|Adh-Dhariyat|At-Tur|An-Najm|Al-Qamar|Ar-Rahman|Al-Waqi'ah|Al-Hadid|Al-Mujadilah|Al-Hashr|Al-Mumtahanah|As-Saff|Al-Jumu'ah|Al-Munafiqun|At-Taghabun|At-Talaq|At-Tahrim|Al-Mulk|Al-Qalam|Al-Haqqah|Al-Ma'arij|Nuh|Al-Jinn|Al-Muzzammil|Al-Muddaththir|Al-Qiyamah|Al-Insan|Al-Mursalat|An-Naba|An-Nazi'at|'Abasa|At-Takwir|Al-Infitar|Al-Mutaffifin|Al-Inshiqaq|Al-Buruj|At-Tariq|Al-A'la|Al-Ghashiyah|Al-Fajr|Al-Balad|Ash-Shams|Al-Layl|Ad-Duha|Ash-Sharh|At-Tin|Al-'Alaq|Al-Qadr|Al-Bayyinah|Az-Zalzalah|Al-'Adiyat|Al-Qari'ah|At-Takathur|Al-'Asr|Al-Humazah|Al-Fil|Quraysh|Al-Ma'un|Al-Kawthar|Al-Kafirun|An-Nasr|Al-Masad|Al-Ikhlas|Al-Falaq|An-Nas".split("|");
+const SA = "الفاتحة|البقرة|آل عمران|النساء|المائدة|الأنعام|الأعراف|الأنفال|التوبة|يونس|هود|يوسف|الرعد|إبراهيم|الحجر|النحل|الإسراء|الكهف|مريم|طه|الأنبياء|الحج|المؤمنون|النور|الفرقان|الشعراء|النمل|القصص|العنكبوت|الروم|لقمان|السجدة|الأحزاب|سبأ|فاطر|يس|الصافات|ص|الزمر|غافر|فصلت|الشورى|الزخرف|الدخان|الجاثية|الأحقاف|محمد|الفتح|الحجرات|ق|الذاريات|الطور|النجم|القمر|الرحمن|الواقعة|الحديد|المجادلة|الحشر|الممتحنة|الصف|الجمعة|المنافقون|التغابن|الطلاق|التحريم|الملك|القلم|الحاقة|المعارج|نوح|الجن|المزمل|المدثر|القيامة|الإنسان|المرسلات|النبأ|النازعات|عبس|التكوير|الانفطار|المطففين|الانشقاق|البروج|الطارق|الأعلى|الغاشية|الفجر|البلد|الشمس|الليل|الضحى|الشرح|التين|العلق|القدر|البينة|الزلزلة|العاديات|القارعة|التكاثر|العصر|الهمزة|الفيل|قريش|الماعون|الكوثر|الكافرون|النصر|المسد|الإخلاص|الفلق|الناس".split("|");
+const BISM = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
+
+/* ---------- interface text (English / Tamil) ---------- */
+const TXT = {
+  en: {
+    usbOk: n => `USB ✓ · ${n} reciter${n === 1 ? "" : "s"}`, usbNo: "No USB found", cont: "Continue", ayah: "Ayah", reciters: "Reciters", surahs: "Surahs",
+    settings: "Settings", trans: "Translation", repeat: "Repeat", auto: "Next surah", lang: "Language", on: "On", off: "Off",
+    tr: { ta: "Tamil", en: "English", both: "Tamil + English", none: "Off" }, rep: { off: "Off", ayah: "Ayah", surah: "Surah" },
+    words: "word highlight", audioOnly: "audio only", surahsN: n => `${n} surahs`, notHere: "Not on this USB",
+    noUsbT: "Plug in the Noor Quran pendrive",
+    noUsbB: `The pendrive must have the folder <code>NoorQuranTV</code> with one folder per reciter, for example <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. After plugging it in, wait a few seconds — this screen updates by itself.`,
+    noPermT: "Allow access to the pendrive", noPermB: "Noor Quran TV needs permission to read the audio files on the USB pendrive.",
+    retry: "Check again", allow: "Allow", exit: "Exit",
+    hOk: "Play / Pause", hLR: "Ayah", hUD: "Surah", hMenu: "Hold = Settings", hBack: "Back",
+    aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "Timing does not match this file — audio only",
+    fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
+    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Jan Trust Foundation · English: Saheeh International`
+  },
+  ta: {
+    usbOk: n => `USB ✓ · ${n} காரி`, usbNo: "USB இல்லை", cont: "தொடரவா?", ayah: "ஆயத்", reciters: "காரிகள்", surahs: "சூராக்கள்",
+    settings: "அமைப்புகள்", trans: "மொழிபெயர்ப்பு", repeat: "மீண்டும்", auto: "அடுத்த சூரா", lang: "மொழி", on: "ஆம்", off: "இல்லை",
+    tr: { ta: "தமிழ்", en: "ஆங்கிலம்", both: "தமிழ் + ஆங்கிலம்", none: "இல்லை" }, rep: { off: "இல்லை", ayah: "ஆயத்", surah: "சூரா" },
+    words: "வார்த்தை highlight", audioOnly: "audio மட்டும்", surahsN: n => `${n} சூராக்கள்`, notHere: "இந்த USB-ல் இல்லை",
+    noUsbT: "Noor Quran pendrive-ஐ TV-ல் இணைக்கவும்",
+    noUsbB: `Pendrive-ல் <code>NoorQuranTV</code> என்ற folder இருக்க வேண்டும்; அதில் ஒவ்வொரு காரிக்கும் ஒரு folder — உதா: <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. இணைத்த பின் சில விநாடிகள் காத்திருங்கள் — இந்த திரை தானாக மாறும்.`,
+    noPermT: "Pendrive-ஐ படிக்க அனுமதி தேவை", noPermB: "USB-ல் உள்ள audio file-களை படிக்க Noor Quran TV-க்கு அனுமதி கொடுக்கவும்.",
+    retry: "மீண்டும் பார்", allow: "அனுமதி", exit: "வெளியேறு",
+    hOk: "Play / Pause", hLR: "ஆயத்", hUD: "சூரா", hMenu: "அழுத்திப் பிடி = அமைப்பு", hBack: "பின்",
+    aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "Timing இந்த file-க்கு பொருந்தவில்லை — audio மட்டும்",
+    fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
+    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Jan Trust Foundation · English: Saheeh International`
+  }
+};
+
+/* ---------- saved settings (only settings + last place; no users) ---------- */
+const LS = { get(k, d) { try { const v = localStorage.getItem("nqtv_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem("nqtv_" + k, JSON.stringify(v)); } catch (e) {} } };
+const S = { lang: LS.get("lang", "en"), tr: LS.get("tr", "both"), rep: LS.get("rep", "off"), auto: LS.get("auto", true), rec: LS.get("rec", null) };
+const T = () => TXT[S.lang] || TXT.en;
+const saveSet = () => { for (const k of ["lang", "tr", "rep", "auto", "rec"]) LS.set(k, S[k]); };
+
+/* ---------- data inside the app ---------- */
+const DATA = { words: null, ta: null, en: null, count: [], tm: {} };
+function loadJson(p) { const s = NQ.asset(p); if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } }
+function loadData() {
+  const w = loadJson("data/script-qpc.json"); DATA.words = w ? w.data : {};
+  const ta = loadJson("data/tr-50.json"); DATA.ta = ta ? ta.data : {};
+  const en = loadJson("data/tr-20.json"); DATA.en = en ? en.data : {};
+  const C = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+  for (let s = 1; s <= 114; s++) DATA.count[s] = C[s - 1];
+  const cfg = loadJson("reciters.json"); DATA.known = (cfg && cfg.reciters) || [];
+}
+function timingOf(folder) {
+  if (folder in DATA.tm) return DATA.tm[folder];
+  const k = DATA.known.find(r => r.folder.toLowerCase() === folder.toLowerCase());
+  let tm = null;
+  if (k && k.timing) { const j = loadJson(k.timing); tm = j && j.data && j.data.surahs ? j.data.surahs : null; }
+  return (DATA.tm[folder] = tm);
+}
+
+/* ---------- pendrive ---------- */
+let USB = { folders: {}, perm: true, list: [] };
+function scanUsb() {
+  let r; try { r = JSON.parse(NQ.scan()); } catch (e) { r = { folders: {} }; }
+  const list = [];
+  for (const [folder, files] of Object.entries(r.folders || {})) {
+    const n = Object.keys(files).length; if (!n) continue;
+    const k = DATA.known.find(x => x.folder.toLowerCase() === folder.toLowerCase());
+    list.push({ folder, files, n, name: k ? k.name : folder.replace(/_/g, " "), ta: k ? k.ta : folder.replace(/_/g, " "), style: k ? k.style : "", known: !!k, order: k ? DATA.known.indexOf(k) : 99 });
+  }
+  list.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  USB = { folders: r.folders || {}, perm: r.perm !== false, list, roots: r.roots || [] };
+  if (!S.rec || !list.find(x => x.folder === S.rec)) S.rec = list.length ? list[0].folder : S.rec;
+}
+const recOf = f => USB.list.find(x => x.folder === f);
+const recName = r => r ? (S.lang === "ta" ? r.ta : r.name) : "";
+let lastSig = "";
+window.onUsbChanged = function () {
+  const before = JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
+  scanUsb();
+  const after = JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
+  if (before === after && lastSig) return;
+  lastSig = after;
+  if (P.open && !recOf(P.folder)) { closePlayer(); }
+  if (!P.open) renderHome(true);
+};
+
+/* ---------- spatial focus (TV remote arrows) ---------- */
+let cur = null;
+function focusables(root) { return [...(root || document).querySelectorAll("[data-f]")].filter(e => e.offsetParent !== null); }
+function setFocus(el, noScroll) {
+  if (!el) return;
+  if (cur) cur.classList.remove("fx");
+  cur = el; el.classList.add("fx");
+  if (!noScroll) scrollToEl(el);
+}
+function scrollToEl(el) {
+  const box = document.getElementById("homeScroll");
+  if (!box.contains(el)) return;
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = b.height * 0.18;
+  if (r.top < b.top + pad) box.scrollTop -= (b.top + pad - r.top);
+  else if (r.bottom > b.bottom - pad) box.scrollTop += (r.bottom - (b.bottom - pad));
+  if (box.scrollTop < 0) box.scrollTop = 0;
+}
+function moveFocus(dir, root) {
+  const els = focusables(root); if (!els.length) return;
+  if (!cur || !els.includes(cur)) { setFocus(els[0]); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bs = Infinity;
+  for (const e of els) {
+    if (e === cur) continue;
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    let main, side;
+    if (dir === "left") { if (r.right > a.left + 2 && x >= ax) continue; main = ax - x; side = Math.abs(y - ay); }
+    if (dir === "right") { if (r.left < a.right - 2 && x <= ax) continue; main = x - ax; side = Math.abs(y - ay); }
+    if (dir === "up") { if (r.bottom > a.top + 2 && y >= ay) continue; main = ay - y; side = Math.abs(x - ax); }
+    if (dir === "down") { if (r.top < a.bottom - 2 && y <= ay) continue; main = y - ay; side = Math.abs(x - ax); }
+    if (main <= 0) continue;
+    const sc = main + side * (dir === "up" || dir === "down" ? 0.6 : 3);
+    if (sc < bs) { bs = sc; best = e; }
+  }
+  if (best) setFocus(best);
+}
+
+/* ---------- home screen ---------- */
+const fmtT = ms => { ms = Math.max(0, ms | 0); const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderHome(keepFocus) {
+  const t = T(), body = document.getElementById("homeBody"), pill = document.getElementById("usbPill");
+  const prevKey = keepFocus && cur ? cur.dataset.k : null;
+  document.documentElement.lang = S.lang;
+  if (USB.list.length) { pill.className = "pill ok"; pill.textContent = t.usbOk(USB.list.length); }
+  else { pill.className = "pill no"; pill.textContent = t.usbNo; }
+  let h = "";
+  if (!USB.list.length) {
+    const noPerm = !USB.perm;
+    h += `<div class="empty"><b>${noPerm ? t.noPermT : t.noUsbT}</b><br>${noPerm ? t.noPermB : t.noUsbB}
+      <div class="btns">${noPerm ? `<div class="btn gold" data-f data-k="perm">${t.allow}</div>` : ""}<div class="btn ${noPerm ? "" : "gold"}" data-f data-k="retry">${t.retry}</div><div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div><div class="btn" data-f data-k="exit">${t.exit}</div></div></div>`;
+  } else {
+    const last = LS.get("last", null);
+    if (last && last.s) {
+      const r = recOf(last.f), ok = r && r.files[last.s];
+      h += `<div class="cont ${ok ? "" : "dim"}" data-f data-k="cont"><div class="play">▶</div><div><b>${t.cont}</b><small>${esc(t.lastAt(SN[last.s - 1] + " (" + last.s + ")", last.a || 1, ok ? recName(r) : (last.name || last.f) + " — " + t.notHere))}</small></div></div>`;
+    }
+    h += `<h2>${t.reciters}</h2><div class="rrow">`;
+    for (const r of USB.list) {
+      const tm = timingOf(r.folder);
+      h += `<div class="rcard ${r.folder === S.rec ? "sel" : ""}" data-f data-k="rec:${esc(r.folder)}"><b>${esc(recName(r))}</b><small>${esc(r.style || "")}${r.style ? " · " : ""}${t.surahsN(r.n)}</small><span class="tag ${tm ? "" : "ao"}">${tm ? t.words : t.audioOnly}</span></div>`;
+    }
+    h += `</div><h2>${t.surahs}</h2><div id="grid">`;
+    const r = recOf(S.rec), last2 = LS.get("last", null);
+    for (let s = 1; s <= 114; s++) {
+      const has = r && r.files[s];
+      h += `<div class="st ${has ? "" : "off"} ${last2 && last2.s === s && last2.f === S.rec ? "last" : ""}" ${has ? "data-f" : ""} data-k="s:${s}"><span class="n">${s}</span><div class="meta"><b>${SN[s - 1]}</b><small>${DATA.count[s] || ""}</small></div><span class="ar">${SA[s - 1]}</span></div>`;
+    }
+    h += `</div><h2>${t.settings}</h2><div class="setrow">
+      <div class="btn" data-f data-k="tr">${t.trans}<i>${t.tr[S.tr]}</i></div>
+      <div class="btn" data-f data-k="rep">${t.repeat}<i>${t.rep[S.rep]}</i></div>
+      <div class="btn" data-f data-k="auto">${t.auto}<i>${S.auto ? t.on : t.off}</i></div>
+      <div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div>
+      <div class="btn" data-f data-k="exit">${t.exit}</div></div>`;
+  }
+  body.innerHTML = h;
+  document.getElementById("foot").textContent = t.verLine(NQ.version ? NQ.version() : "");
+  let f = prevKey ? body.querySelector(`[data-k="${CSS.escape(prevKey)}"]`) : null;
+  if (!f) f = body.querySelector('[data-k="cont"]:not(.dim)') || body.querySelector(".rcard.sel") || body.querySelector("[data-f]");
+  if (!keepFocus) document.getElementById("homeScroll").scrollTop = 0;
+  setFocus(f, !!keepFocus);
+}
+
+function homeOk() {
+  if (!cur) return;
+  const k = cur.dataset.k || "";
+  if (k === "retry") { lastSig = ""; onUsbChanged(); renderHome(true); return; }
+  if (k === "perm") { NQ.askPerm(); return; }
+  if (k === "exit") { NQ.exit(); return; }
+  if (k === "lang") { S.lang = S.lang === "ta" ? "en" : "ta"; saveSet(); renderHome(true); return; }
+  if (k === "tr") { const o = ["both", "ta", "en", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; saveSet(); renderHome(true); return; }
+  if (k === "rep") { const o = ["off", "ayah", "surah"]; S.rep = o[(o.indexOf(S.rep) + 1) % o.length]; saveSet(); renderHome(true); return; }
+  if (k === "auto") { S.auto = !S.auto; saveSet(); renderHome(true); return; }
+  if (k.startsWith("rec:")) { S.rec = k.slice(4); saveSet(); renderHome(true); return; }
+  if (k.startsWith("s:")) { openPlayer(S.rec, +k.slice(2), 0, 0); return; }
+  if (k === "cont") {
+    const last = LS.get("last", null); if (!last) return;
+    const r = recOf(last.f); if (!r || !r.files[last.s]) { toast(T().notHere); return; }
+    S.rec = last.f; saveSet(); openPlayer(last.f, last.s, last.ms || 0, (last.a || 1) - 1); return;
+  }
+}
+
+/* ---------- player (focus mode) ---------- */
+const P = { open: false, folder: null, s: 1, ai: 0, tm: null, playing: false, ended: false, hold: 0, holdT: 0, manual: 0, lastSave: 0, wordsRendered: -1, err: false };
+const $ = id => document.getElementById(id);
+
+function openPlayer(folder, s, ms, ai) {
+  const r = recOf(folder); if (!r || !r.files[s]) return;
+  P.open = true; P.folder = folder; P.s = s; P.ai = ai || 0; P.ended = false; P.err = false; P.wordsRendered = -1;
+  const file = r.files[s], tmAll = timingOf(folder);
+  let tm = tmAll && tmAll[s] ? tmAll[s] : null, mismatch = false;
+  if (tm && tm.b && file[1] && Math.abs(tm.b - file[1]) > 4096) { tm = null; mismatch = true; }
+  P.tm = tm;
+  if (tm && ms > 0) { P.ai = ayahAt(ms); }
+  if (!tm) { P.manual = P.ai; }
+  $("home").classList.remove("on"); $("player").classList.add("on");
+  $("pNum").textContent = s; $("pName").textContent = SN[s - 1]; $("pAr").textContent = SA[s - 1]; $("pRec").textContent = recName(r);
+  const pr = $("pRep"); pr.style.display = S.rep === "off" ? "none" : ""; pr.textContent = "↻ " + T().rep[S.rep];
+  $("pNote").style.display = tm ? "none" : ""; $("pNote").textContent = mismatch ? T().tmNote : T().aoNote;
+  $("doneBox").style.display = "none"; $("arBox").style.display = ""; $("trBox").style.display = "";
+  renderHints();
+  renderAyah(P.ai, true);
+  holdT(ms);
+  NQ.play(file[0], ms || 0);
+  saveLast(ms || 0, true);
+}
+function closePlayer() {
+  if (!P.open) return;
+  saveLast(NQ.pos(), true);
+  NQ.stop(); P.open = false; P.playing = false;
+  $("player").classList.remove("on"); $("home").classList.add("on");
+  closeMenu();
+  renderHome();
+}
+function renderHints() {
+  const t = T();
+  $("hints").innerHTML = `<span><b>OK</b>${t.hOk}</span><span><b>◀ ▶</b>${t.hLR}</span><span><b>▲ ▼</b>${t.hUD}</span><span><b>OK ⏱</b>${t.hMenu}</span><span><b>↩</b>${t.hBack}</span>`;
+}
+function ayahAt(t) {
+  const v = P.tm ? P.tm.v : null; if (!v || !v.length) return P.manual || 0;
+  let lo = 0, hi = v.length - 1;
+  if (t < v[0][0]) return 0;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (v[m][0] <= t) lo = m; else hi = m - 1; }
+  return lo;
+}
+function fitText(el, box, max, min) {
+  let size = max; el.style.fontSize = size + "rem";
+  let guard = 0;
+  while (guard++ < 40 && size > min && (el.scrollHeight > box.clientHeight + 2 || el.scrollWidth > box.clientWidth + 2)) { size -= 0.2; el.style.fontSize = size + "rem"; }
+}
+function renderAyah(ai, force) {
+  const s = P.s, n = DATA.count[s] || 0;
+  ai = Math.max(0, Math.min(n - 1, ai));
+  if (ai === P.wordsRendered && !force) return;
+  P.ai = ai; P.wordsRendered = ai;
+  const key = s + ":" + (ai + 1), words = (DATA.words && DATA.words[key]) || [];
+  const ar = $("arText");
+  ar.innerHTML = words.map((w, i) => `<span class="w" data-i="${i + 1}">${esc(w)}</span>`).join(" ") + ` <span class="end">${toArNum(ai + 1)}</span>`;
+  const tb = $("trBox"); let th = "";
+  if (S.tr === "ta" || S.tr === "both") th += `<div class="tr ta" lang="ta">${esc(DATA.ta[key] || "")}</div>`;
+  if (S.tr === "en" || S.tr === "both") th += `<div class="tr en" lang="en">${esc(DATA.en[key] || "")}</div>`;
+  tb.innerHTML = th;
+  $("pAyah").textContent = `${T().ayah} ${ai + 1} / ${n}`;
+  // size the Arabic so long ayahs still fit on one screen
+  const box = $("arBox"); box.style.maxHeight = S.tr === "none" ? "88%" : (S.tr === "both" ? "56%" : "64%");
+  fitText(ar, box, S.tr === "none" ? 5 : 4.2, 1.6);
+  tb.querySelectorAll(".tr").forEach(e => { e.style.fontSize = ""; });
+  const stage = $("stage");
+  let g = 0; while (g++ < 20 && stage.scrollHeight > stage.clientHeight + 2) { tb.querySelectorAll(".tr").forEach(e => { const f = parseFloat(getComputedStyle(e).fontSize) * 0.92; e.style.fontSize = f + "px"; }); }
+}
+function toArNum(n) { return String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
+function showBism(on) {
+  const ar = $("arText");
+  if (on) { if (!ar.dataset.b) { ar.dataset.b = "1"; ar.innerHTML = `<span class="bism">${BISM}</span>`; $("trBox").innerHTML = ""; P.wordsRendered = -1; } }
+  else if (ar.dataset.b) { delete ar.dataset.b; renderAyah(P.ai, true); }
+}
+function holdT(ms) { P.hold = ms; P.holdT = performance.now(); }
+function curTime() { const t = NQ.pos(); return performance.now() - P.holdT < 450 ? P.hold + (P.playing ? performance.now() - P.holdT : 0) : t; }
+
+function tick() {
+  if (!P.open) return;
+  const t = curTime(), d = NQ.dur();
+  if (P.tm && !P.ended) {
+    const v = P.tm.v;
+    if (S.rep === "ayah" && P.playing && v[P.ai] && t >= v[P.ai][1] - 40 && t < v[P.ai][1] + 1500) { const st = v[P.ai][0]; NQ.seek(st); holdT(st); }
+    else {
+      const before = (s => s !== 1 && s !== 9)(P.s) && v.length && t < v[0][0] - 150 && v[0][0] > 1500;
+      showBism(before);
+      if (!before) {
+        const ai = ayahAt(t);
+        if (ai !== P.wordsRendered) renderAyah(ai);
+        const ws = v[ai] && v[ai][2] ? v[ai][2] : [];
+        const spans = $("arText").querySelectorAll(".w");
+        let nowIdx = -1;
+        for (const w of ws) if (t >= w[1] && t < w[2]) { nowIdx = w[0]; break; }
+        if (nowIdx < 0) for (const w of ws) if (t >= w[1]) nowIdx = -w[0];
+        spans.forEach(sp => {
+          const i = +sp.dataset.i;
+          sp.classList.toggle("now", i === nowIdx);
+          sp.classList.toggle("done", nowIdx > 0 ? i < nowIdx : (nowIdx < 0 && i <= -nowIdx));
+        });
+      }
+    }
+  }
+  $("pBar").style.width = d > 0 ? Math.min(100, t / d * 100) + "%" : "0%";
+  $("pTime").textContent = `${fmtT(t)} / ${d > 0 ? fmtT(d) : "–:––"}`;
+  $("pSt").textContent = P.playing ? "❚❚" : "▶";
+  if (P.playing && performance.now() - P.lastSave > 3000) saveLast(t);
+}
+setInterval(tick, 80);
+
+function saveLast(ms, force) {
+  if (!P.folder) return;
+  P.lastSave = performance.now();
+  const r = recOf(P.folder);
+  LS.set("last", { f: P.folder, name: r ? r.name : P.folder, s: P.s, a: P.ai + 1, ms: Math.max(0, ms | 0), at: Date.now() });
+}
+
+window.onAudio = function (ev) {
+  if (!P.open) return;
+  if (ev === "playing") { P.playing = true; P.err = false; }
+  else if (ev === "paused") { P.playing = false; saveLast(NQ.pos()); }
+  else if (ev === "error") { P.playing = false; P.err = true; toast(T().err); }
+  else if (ev === "ended") {
+    P.playing = false;
+    if (S.rep === "surah") { openPlayer(P.folder, P.s, 0, 0); return; }
+    const r = recOf(P.folder), nx = nextSurah(+1);
+    if (S.auto && nx) { openPlayer(P.folder, nx, 0, 0); return; }
+    P.ended = true;
+    saveLast(0, true);
+    if (nx) LS.set("last", { f: P.folder, name: r ? r.name : P.folder, s: nx, a: 1, ms: 0, at: Date.now() });
+    $("arBox").style.display = "none"; $("trBox").style.display = "none"; $("pNote").style.display = "none";
+    $("doneBox").style.display = "flex"; $("doneT").textContent = T().fin + " · " + SN[P.s - 1]; $("doneS").textContent = T().finS;
+  }
+};
+function nextSurah(dir) {
+  const r = recOf(P.folder); if (!r) return 0;
+  for (let s = P.s + dir; s >= 1 && s <= 114; s += dir) if (r.files[s]) return s;
+  return 0;
+}
+function playPause() {
+  if (P.ended) { openPlayer(P.folder, P.s, 0, 0); return; }
+  if (P.err) { openPlayer(P.folder, P.s, curTime(), P.ai); return; }
+  if (P.playing) { NQ.pause(); P.playing = false; }
+  else { NQ.resume(); }
+}
+function stepAyah(dir) {
+  if (P.ended) return;
+  const n = DATA.count[P.s];
+  if (!P.tm) { P.manual = Math.max(0, Math.min(n - 1, P.ai + dir)); renderAyah(P.manual, true); saveLast(NQ.pos()); return; }
+  const v = P.tm.v, t = curTime();
+  let target;
+  if (dir > 0) target = Math.min(v.length - 1, P.ai + 1);
+  else target = (t - v[P.ai][0] > 2500) ? P.ai : Math.max(0, P.ai - 1);
+  const st = v[target][0];
+  NQ.seek(st); holdT(st); showBism(false); renderAyah(target, true);
+  if (!P.playing) NQ.resume();
+}
+function stepSurah(dir) {
+  const nx = nextSurah(dir);
+  if (nx) openPlayer(P.folder, nx, 0, 0);
+  else toast(dir > 0 ? "—" : "—");
+}
+
+/* ---------- player menu ---------- */
+let menuOpen = false, menuPrev = null;
+function openMenu() {
+  const t = T();
+  $("mbox").innerHTML = `<h3>${t.menuT}</h3>
+    <div class="btn" data-f data-k="tr">${t.trans}<i>${t.tr[S.tr]}</i></div>
+    <div class="btn" data-f data-k="rep">${t.repeat}<i>${t.rep[S.rep]}</i></div>
+    <div class="btn" data-f data-k="auto">${t.auto}<i>${S.auto ? t.on : t.off}</i></div>
+    <div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div>
+    <div class="btn gold" data-f data-k="close">${t.close}</div>`;
+  $("menu").classList.add("on"); menuOpen = true;
+  const keep = menuPrev; setFocus(keep ? $("mbox").querySelector(`[data-k="${keep}"]`) : $("mbox").querySelector("[data-f]"), true);
+}
+function closeMenu() { $("menu").classList.remove("on"); menuOpen = false; if (cur) cur.classList.remove("fx"); cur = null; }
+function menuOk() {
+  const k = cur && cur.dataset.k; if (!k) return;
+  if (k === "close") { closeMenu(); return; }
+  if (k === "tr") { const o = ["both", "ta", "en", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; }
+  if (k === "rep") { const o = ["off", "ayah", "surah"]; S.rep = o[(o.indexOf(S.rep) + 1) % o.length]; }
+  if (k === "auto") S.auto = !S.auto;
+  if (k === "lang") S.lang = S.lang === "ta" ? "en" : "ta";
+  saveSet(); menuPrev = k;
+  const pr = $("pRep"); pr.style.display = S.rep === "off" ? "none" : ""; pr.textContent = "↻ " + T().rep[S.rep];
+  $("pAyah").textContent = `${T().ayah} ${P.ai + 1} / ${DATA.count[P.s]}`;
+  const r = recOf(P.folder); $("pRec").textContent = recName(r);
+  if (!P.tm) $("pNote").textContent = T().aoNote;
+  renderHints();
+  if (!$("arText").dataset.b && !P.ended) renderAyah(P.ai, true);
+  openMenu();
+}
+
+let toastT = 0;
+function toast(msg) { const e = $("toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 2200); }
+
+/* ---------- keys ---------- */
+const KEYMAP = { 37: "left", 38: "up", 39: "right", 40: "down", 13: "ok", 23: "ok", 66: "ok", 32: "ok", 8: "back", 27: "back" };
+document.addEventListener("keydown", e => {
+  const k = KEYMAP[e.keyCode] || ({ ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Enter: "ok" })[e.key];
+  if (!k) return;
+  e.preventDefault();
+  if (k === "back") { NQback(); return; }
+  // In focus mode, OK: short press = play/pause, hold = settings (many TV remotes have no Menu key)
+  if (k === "ok" && P.open && !menuOpen) {
+    if (!okDown) { okDown = performance.now(); okLong = false; okTimer = setTimeout(() => { okLong = true; openMenu(); }, 650); }
+    return;
+  }
+  handle(k, e.repeat);
+});
+let okDown = 0, okLong = false, okTimer = 0;
+document.addEventListener("keyup", e => {
+  const k = KEYMAP[e.keyCode] || ({ Enter: "ok" })[e.key];
+  if (k !== "ok" || !okDown) return;
+  e.preventDefault();
+  clearTimeout(okTimer); okDown = 0;
+  if (!okLong && P.open && !menuOpen) playPause();
+});
+function handle(k, repeat) {
+  if (menuOpen) {
+    if (k === "ok") { if (!repeat && !okDown) menuOk(); } else moveFocus(k, $("mbox"));
+    return;
+  }
+  if (P.open) {
+    if (k === "ok") { if (!repeat) playPause(); }
+    else if (k === "right") stepAyah(+1);
+    else if (k === "left") stepAyah(-1);
+    else if (k === "down") { if (!repeat) stepSurah(+1); }
+    else if (k === "up") { if (!repeat) stepSurah(-1); }
+    return;
+  }
+  if (k === "ok") homeOk(); else moveFocus(k, $("homeBody"));
+}
+window.NQkey = function (k) {
+  if (!P.open) { if (k === "menu") return; if (k === "play" || k === "playpause") { if (cur) homeOk(); } return; }
+  if (k === "menu") { menuOpen ? closeMenu() : openMenu(); return; }
+  if (k === "playpause") playPause();
+  else if (k === "play") { if (!P.playing) playPause(); }
+  else if (k === "pause") { if (P.playing) playPause(); }
+  else if (k === "nextsurah") stepSurah(+1);
+  else if (k === "prevsurah") stepSurah(-1);
+  else if (k === "nextayah") stepAyah(+1);
+  else if (k === "prevayah") stepAyah(-1);
+};
+/* Back button: true = handled here, false = let Android close the app */
+window.NQback = function () {
+  if (menuOpen) { closeMenu(); return true; }
+  if (P.open) { closePlayer(); return true; }
+  return false;
+};
+/* Home button pressed (app goes to background): remember the place */
+window.NQleave = function () { if (P.open) { saveLast(NQ.pos(), true); P.playing = false; } };
+
+/* ---------- start ---------- */
+loadData();
+scanUsb();
+lastSig = JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
+renderHome();
+</script>
+</body>
+</html>

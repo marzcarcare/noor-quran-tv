@@ -1,0 +1,42 @@
+﻿NOOR QURAN TV — நிறுவும் வழிமுறை / Install guide
+=====================================================
+
+இந்த pendrive-ல் உள்ளவை
+  • NoorQuranTV.apk  — TV ஆப் (ஒரு முறை மட்டும் install செய்தால் போதும்)
+  • NoorQuranTV\Mishary_Alafasy\  — 114 சூராக்கள் (வார்த்தை வாரியாக highlight)
+  • NoorQuranTV\Islam_Sobhi\      — 114 சூராக்கள் (audio மட்டும்)
+  இன்டர்நெட் தேவையில்லை.
+
+எந்த TV-ல் ஓடும்?
+  Android TV / Google TV மட்டும் (Sony, TCL, Mi, OnePlus, Vu, Acer, Hisense போன்றவை),
+  அல்லது Fire TV Stick / Android TV box.
+  Samsung (Tizen), LG (webOS) TV-களில் APK ஓடாது — அவற்றுக்கு Android TV box / Fire TV Stick வேண்டும்.
+
+முதல் முறை — APK install செய்வது
+  1. TV-ல் pendrive-ஐ இணைக்கவும்.
+  2. TV-ல் ஒரு file manager திறக்கவும் (இல்லையெனில் Play Store-ல் "File Commander" அல்லது "X-plore" install செய்யவும்).
+  3. Pendrive-ல் NoorQuranTV.apk-ஐ தேர்ந்தெடுத்து OK அழுத்தவும்.
+  4. "Unknown apps / அறியப்படாத ஆப்கள்" அனுமதி கேட்டால் — அந்த file manager-க்கு அனுமதி கொடுத்து மீண்டும் OK.
+     (Settings → Apps → Security & restrictions → Unknown sources / Device Preferences → Security)
+  5. Install ஆனதும் TV முகப்பில் "Noor Quran TV" தெரியும்.
+  6. முதல் முறை திறக்கும்போது "audio file-களை படிக்க அனுமதி" கேட்கும் — Allow அழுத்தவும்.
+
+தினமும் பயன்படுத்த
+  • Pendrive இணைத்து "Noor Quran TV" திறக்கவும். காரியை தேர்ந்தெடுத்து, சூராவை தேர்ந்தெடுத்து OK.
+  • மீண்டும் திறக்கும்போது "தொடரவா?" — கடைசியாக நிறுத்திய இடத்திலிருந்தே தொடரும்.
+
+Remote பட்டன்கள் (Focus Mode)
+  OK            = Play / Pause
+  OK அழுத்திப் பிடி = அமைப்புகள் (மொழிபெயர்ப்பு, மீண்டும், அடுத்த சூரா, மொழி)
+  ◀ ▶           = முந்தைய / அடுத்த ஆயத்
+  ▲ ▼           = முந்தைய / அடுத்த சூரா
+  Back          = முகப்பு
+
+-----------------------------------------------------
+ENGLISH
+  Works on Android TV / Google TV, Fire TV Stick and Android TV boxes (not Samsung Tizen or LG webOS).
+  1. Plug in the pendrive. 2. Open a file manager on the TV (or install "File Commander" / "X-plore" from Play Store).
+  3. Open NoorQuranTV.apk → allow "unknown apps" for the file manager if asked → Install.
+  4. Open "Noor Quran TV", allow access to audio files. Choose a reciter and a surah.
+  Remote: OK = play/pause · hold OK = settings · ◀ ▶ = ayah · ▲ ▼ = surah · Back = home.
+  The app remembers where you stopped ("Continue").
