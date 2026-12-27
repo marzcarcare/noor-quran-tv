@@ -14,6 +14,7 @@ GitHub → **Releases → Noor Quran TV** → download **NoorQuranTV-USB-Kit.zip
 NoorQuranTV.apk
 NoorQuranTV/
   Mishary_Alafasy/001.mp3 … 114.mp3   ← must be the QuranicAudio "qdc" files (Make-USB.bat downloads these) so the word timing matches
+  Yasser_Al_Dosari/001.mp3 … 114.mp3  ← QuranicAudio "yasser_ad-dussary" files (Make-USB.bat downloads these)
   Islam_Sobhi/001.mp3 … 114.mp3       ← word highlight after a one-time Wi-Fi download; use the Way2Quran files so the timing matches
   Any_Other_Reciter/001.mp3 …         ← also shows, audio only
 ```

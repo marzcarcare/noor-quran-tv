@@ -1,6 +1,7 @@
 ﻿# Noor Quran TV - makes a ready pendrive:
 #   NoorQuranTV.apk                       (install once on the TV)
 #   NoorQuranTV\Mishary_Alafasy\001.mp3 .. 114.mp3   (downloaded here, ~1.7 GB)
+#   NoorQuranTV\Yasser_Al_Dosari\001.mp3 .. 114.mp3  (downloaded here, ~1.5 GB)
 #   NoorQuranTV\Islam_Sobhi\001.mp3 .. 114.mp3       (copied from a folder on this PC, if you have it)
 # Run it again any time: files already on the pendrive are skipped.
 
@@ -55,32 +56,36 @@ $root = "${letter}:\"
 # ---------- 2) app + folders ----------
 $base = Join-Path $root "NoorQuranTV"
 $mish = Join-Path $base "Mishary_Alafasy"
+$yass = Join-Path $base "Yasser_Al_Dosari"
 $sobh = Join-Path $base "Islam_Sobhi"
-New-Item -ItemType Directory -Force -Path $mish, $sobh | Out-Null
+New-Item -ItemType Directory -Force -Path $mish, $yass, $sobh | Out-Null
 foreach ($f in @("NoorQuranTV.apk", "Install-Guide-Tamil-English.txt")) {
   $src = Join-Path $here $f
   if (Test-Path $src) { Copy-Item $src (Join-Path $root $f) -Force; Write-Host "Copied $f" }
 }
 
-# ---------- 3) Mishary Alafasy (audio that matches the app's word timing) ----------
-$need = 0
-for ($n = 1; $n -le 114; $n++) { if (-not (Test-Path (Join-Path $mish ("{0:D3}.mp3" -f $n)))) { $need++ } }
-if ($need -gt 0) {
-  $freeGB = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${letter}:'").FreeSpace / 1GB
-  $needGB = [math]::Round($need * 1.75 / 114 + 0.1, 1)
-  if ($freeGB -lt $needGB) { Write-Host ("Not enough space: need about {0} GB, free {1:N1} GB." -f $needGB, $freeGB) -ForegroundColor Red; exit 1 }
+# ---------- 3) Mishary Alafasy + Yasser Al-Dosari (audio that matches the app's word timing) ----------
+function Get-Reciter($name, $dir, $gb, $urlOf) {
+  $need = 0
+  for ($n = 1; $n -le 114; $n++) { if (-not (Test-Path (Join-Path $dir ("{0:D3}.mp3" -f $n)))) { $need++ } }
   Write-Host ""
-  Write-Host "Downloading Mishary Alafasy: $need surahs (about $needGB GB). Keep the internet on..." -ForegroundColor Yellow
+  if ($need -eq 0) { Write-Host "${name}: all 114 surahs already on the pendrive."; return }
+  $needGB = [math]::Round($need * $gb / 114 + 0.1, 1)
+  $a = Ask "Download $name, $need surahs, about $needGB GB? (Enter = yes, N = no)" "Y"
+  if ($a -match '^[nN]') { return }
+  $freeGB = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${letter}:'").FreeSpace / 1GB
+  if ($freeGB -lt $needGB) { Write-Host ("Not enough space for {0}: need about {1} GB, free {2:N1} GB. Skipped." -f $name, $needGB, $freeGB) -ForegroundColor Red; return }
+  Write-Host "Downloading $name. Keep the internet on..." -ForegroundColor Yellow
   $wc = New-Object System.Net.WebClient
-  $wc.Headers.Add("User-Agent", "NoorQuranTV-USB/1.0")
   for ($n = 1; $n -le 114; $n++) {
-    $dst = Join-Path $mish ("{0:D3}.mp3" -f $n)
+    $dst = Join-Path $dir ("{0:D3}.mp3" -f $n)
     if (Test-Path $dst) { continue }
-    $url = "https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/$n.mp3"
+    $url = & $urlOf $n
     $part = "$dst.part"
     $ok = $false
     for ($try = 1; $try -le 4 -and -not $ok; $try++) {
       try {
+        $wc.Headers["User-Agent"] = "NoorQuranTV-USB/1.0"
         $wc.DownloadFile($url, $part)
         if ((Get-Item $part).Length -gt 10000) { Move-Item $part $dst -Force; $ok = $true }
       } catch {
@@ -91,7 +96,9 @@ if ($need -gt 0) {
     if ($ok) { Write-Host ("   [{0,3}/114] surah {0} done" -f $n) }
     else { if (Test-Path $part) { Remove-Item $part -Force }; Write-Host "   surah $n NOT downloaded - run Make-USB.bat again later" -ForegroundColor Red }
   }
-} else { Write-Host "Mishary Alafasy: all 114 surahs already on the pendrive." }
+}
+Get-Reciter "Mishary Alafasy" $mish 1.75 { param($n) "https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/$n.mp3" }
+Get-Reciter "Yasser Al-Dosari" $yass 1.5 { param($n) "https://download.quranicaudio.com/quran/yasser_ad-dussary//{0:D3}.mp3" -f $n }
 
 # ---------- 4) Islam Sobhi (from a folder on this PC) ----------
 $have = @(Get-ChildItem $sobh -Filter *.mp3 -ErrorAction SilentlyContinue).Count
@@ -114,10 +121,12 @@ if ($from -and (Test-Path $from)) {
 
 # ---------- 5) summary ----------
 $m = @(Get-ChildItem $mish -Filter "???.mp3").Count
+$y = @(Get-ChildItem $yass -Filter "???.mp3").Count
 $s = @(Get-ChildItem $sobh -Filter "???.mp3").Count
 Write-Host ""
 Write-Host "===== Pendrive $letter`: ready =====" -ForegroundColor Green
 Write-Host "  Mishary Alafasy : $m / 114 surahs"
+Write-Host "  Yasser Al-Dosari: $y / 114 surahs"
 Write-Host "  Islam Sobhi     : $s / 114 surahs"
 Write-Host "  App             : $(if (Test-Path (Join-Path $root 'NoorQuranTV.apk')) {'NoorQuranTV.apk'} else {'missing'})"
 Write-Host "Safely remove the pendrive, then plug it into the TV."

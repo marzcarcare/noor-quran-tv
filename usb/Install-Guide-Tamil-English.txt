@@ -4,6 +4,7 @@
 இந்த pendrive-ல் உள்ளவை
   • NoorQuranTV.apk  — TV ஆப் (ஒரு முறை மட்டும் install செய்தால் போதும்)
   • NoorQuranTV\Mishary_Alafasy\  — 114 சூராக்கள் (வார்த்தை வாரியாக highlight)
+  • NoorQuranTV\Yasser_Al_Dosari\ — 114 சூராக்கள் (வார்த்தை வாரியாக highlight)
   • NoorQuranTV\Islam_Sobhi\      — 114 சூராக்கள் (highlight-க்கு TV-ஐ ஒரு முறை மட்டும் Wi-Fi-ல் இணைக்கவும் / connect Wi-Fi once)
   அதற்குப் பின் இன்டர்நெட் தேவையில்லை.
 
@@ -24,6 +25,8 @@
 தினமும் பயன்படுத்த
   • Pendrive இணைத்து "Noor Quran TV" திறக்கவும். காரியை தேர்ந்தெடுத்து, சூராவை தேர்ந்தெடுத்து OK.
   • மீண்டும் திறக்கும்போது "தொடரவா?" — கடைசியாக நிறுத்திய இடத்திலிருந்தே தொடரும்.
+  • Playlist-கள் (காலை, மாலை, தூங்கும் முன், வெள்ளி, தினசரி) முகப்பில் இருக்கும். OK அழுத்தி திறந்து play செய்யலாம்;
+    அங்கேயே சூரா சேர்க்க, நீக்க, வரிசை மாற்ற, காரியை மாற்ற முடியும்.
 
 Remote பட்டன்கள் (Focus Mode)
   OK            = Play / Pause
@@ -40,3 +43,4 @@ ENGLISH
   4. Open "Noor Quran TV", allow access to audio files. Choose a reciter and a surah.
   Remote: OK = play/pause · hold OK = settings · ◀ ▶ = ayah · ▲ ▼ = surah · Back = home.
   The app remembers where you stopped ("Continue").
+  Playlists (morning, evening, before sleep, Friday, daily) are on the home screen; open one to play or change it.

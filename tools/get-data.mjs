@@ -26,7 +26,7 @@ async function get(url, bin) {
 
 // 1) packs from the phone app
 const packs = {};
-for (const id of ["script-qpc", "tr-133", "tm-7"]) {
+for (const id of ["script-qpc", "tr-133", "tm-7", "tm-97"]) {
   packs[id] = await get(PACKS + id + ".json");
   console.log("got", id);
 }
@@ -51,8 +51,10 @@ for (const id of ["tr-133"]) {
   if (n < 6236) throw new Error(id + " has only " + n + " ayahs");
 }
 // 4) timing sanity
-const tm = packs["tm-7"].data.surahs;
-if (Object.keys(tm).length !== 114) throw new Error("Mishary timing incomplete");
+for (const id of ["tm-7", "tm-97"]) { // Mishary Alafasy, Yasser Al-Dosari
+  const tm = packs[id].data.surahs;
+  COUNTS.forEach((n, i) => { const x = tm[i + 1]; if (!x || x.v.length !== n || x.v.some(a => !a)) throw new Error(`${id}: timing incomplete, surah ${i + 1}`); });
+}
 
 for (const [id, p] of Object.entries(packs)) await fs.writeFile(`${OUT}/${id}.json`, JSON.stringify(p));
 

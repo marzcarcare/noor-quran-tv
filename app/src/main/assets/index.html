@@ -114,6 +114,23 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
 .mbox h3{color:var(--gold);font-size:1.2rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.3rem}
 .mbox .btn{display:flex;justify-content:space-between;font-size:1.25rem}
 
+/* ---------- playlists ---------- */
+.plcard{min-width:12.6rem;padding:1rem 1.1rem}
+.plcard.nowp{border-color:var(--green);background:linear-gradient(120deg,#1d2f27,#1f1d19)}
+.plcard.done{opacity:.75}
+.plcard .tag{margin-right:.4rem}
+.view{overflow:hidden}
+.vs{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;padding:2.2rem 3.4rem 3rem}
+.vh{font-size:1.9rem;font-weight:700;margin-bottom:.2rem}
+.vsub{color:var(--mute);font-size:1.05rem;margin-bottom:1.2rem}
+.it{display:flex;align-items:center;margin-bottom:.8rem}
+.it .main{flex:1;background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:.8rem 1.2rem;font-size:1.2rem;display:flex;justify-content:space-between;align-items:center}
+.it .main small{color:var(--mute);font-size:1rem}
+.it .main.at{border-color:var(--gold)}
+.it .btn{margin-left:.7rem;min-width:3.6rem;text-align:center}
+.pgrid{display:flex;flex-wrap:wrap}
+.pgrid .btn{width:15.4rem;margin:0 .9rem .9rem 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* older TV WebViews have no "gap" in flex rows: space the items with margins there */
 @supports not (inset:0){
   .ptop>*+*,.prow>*+*:not(.hints),.hints>*+*,.top>*+*:not(.pill),.btns>*+*,.cont>*+*{margin-left:1.1rem}
@@ -166,6 +183,10 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
   <div id="toast"></div>
 </div>
 
+<!-- ================= PLAYLIST (view + edit) and surah picker ================= -->
+<div id="plv" class="screen view"><div class="vs" id="plBody"></div></div>
+<div id="pick" class="screen view"><div class="vs" id="pickBody"></div></div>
+
 <!-- ================= MENU ================= -->
 <div id="menu"><div class="mbox" id="mbox"></div></div>
 
@@ -215,6 +236,9 @@ const TXT = {
     hOk: "Play / Pause", hLR: "Ayah", hUD: "Surah", hMenu: "Hold = Settings", hBack: "Back",
     aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
     fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
+    pls: "Playlists", now: "Now", doneT: "✓ Done today", pl: { morning: "Morning", evening: "Evening", sleep: "Before sleep", friday: "Friday", daily: "Daily" },
+    play: "Play", over: "Start over", recit: "Reciter", asHome: "Same as home", add: "Add surah", reset: "Original list", min: n => `≈ ${n} min`, items: n => `${n} item${n === 1 ? "" : "s"}`, kursi: "Ayat al-Kursi", ayahs: "Ayahs", times: n => `× ${n}`,
+    pickT: "Choose what to add", pickS: "OK = add · Back = return to the playlist", added: "Added", emptyPl: "This playlist is empty. Add a surah.", plHint: "OK = play from here · × = how many times · ▲ ▼ = move · ✕ = remove", plFin: "Playlist complete", plFinS: "OK = play again · Back = home", noFile: "These surahs are not on this USB",
     getT: "Get word highlight for Islam Sobhi", getS: "One time only: connect the TV to Wi-Fi and press OK", getting: "Downloading word timing…", gotT: "✓ Word highlight is ready — no internet needed now", getErr: "Could not download. Check the Wi-Fi and try again", info: "Check info",
     lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Abdul Hameed Baqavi · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   },
@@ -230,6 +254,9 @@ const TXT = {
     hOk: "Play / Pause", hLR: "ஆயத்", hUD: "சூரா", hMenu: "அழுத்திப் பிடி = அமைப்பு", hBack: "பின்",
     aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
     fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
+    pls: "Playlist-கள்", now: "இப்போது", doneT: "✓ இன்று முடிந்தது", pl: { morning: "காலை", evening: "மாலை", sleep: "தூங்கும் முன்", friday: "வெள்ளி", daily: "தினசரி" },
+    play: "Play", over: "முதலிலிருந்து", recit: "காரி", asHome: "முகப்பில் உள்ளவர்", add: "சூரா சேர்", reset: "பழைய பட்டியல்", min: n => `≈ ${n} நிமிடம்`, items: n => `${n} பகுதி`, kursi: "ஆயத்துல் குர்ஸி", ayahs: "ஆயத்", times: n => `× ${n}`,
+    pickT: "எதை சேர்க்க வேண்டும்?", pickS: "OK = சேர் · Back = playlist-க்கு திரும்பு", added: "சேர்ந்தது", emptyPl: "இந்த playlist காலியாக உள்ளது. சூரா சேர்க்கவும்.", plHint: "OK = இங்கிருந்து play · × = எத்தனை தடவை · ▲ ▼ = நகர்த்து · ✕ = நீக்கு", plFin: "Playlist முடிந்தது", plFinS: "OK = மீண்டும் play · Back = முகப்பு", noFile: "இந்த சூராக்கள் இந்த USB-ல் இல்லை",
     getT: "இஸ்லாம் சுப்ஹி வார்த்தை highlight-ஐ எடு", getS: "ஒரு முறை மட்டும்: TV-ஐ Wi-Fi-ல் இணைத்து OK அழுத்தவும்", getting: "Timing download ஆகிறது…", gotT: "✓ Highlight தயார் — இனி இன்டர்நெட் தேவையில்லை", getErr: "Download ஆகவில்லை. Wi-Fi-ஐ பார்த்து மீண்டும் முயலவும்", info: "சோதனை விவரம்",
     lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Abdul Hameed Baqavi · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   }
@@ -296,7 +323,7 @@ const quaNeeded = () => USB.list.map(r => DATA.known.find(k => k.folder.toLowerC
 function quaGet(silent) {
   const k = quaNeeded(); if (!k || quaBusy || !NQ.quaFetch) return;
   quaBusy = true; quaGet.silent = silent; NQ.quaFetch(k.qua);
-  if (!P.open) renderHome(true);
+  if (!P.open && view === "home") renderHome(true);
 }
 window.onQua = function (ok) {
   quaBusy = false; DATA.tm = {};
@@ -304,7 +331,7 @@ window.onQua = function (ok) {
     toast(T().gotT);
     if (P.open && !P.tm) { const t = timingOf(P.folder); if (t && t[P.s]) { P.tm = t[P.s]; $("pNote").style.display = "none"; } }
   } else if (!quaGet.silent) toast(T().getErr);
-  if (!P.open) renderHome(true);
+  if (!P.open && view === "home") renderHome(true);
 };
 
 /* ---------- pendrive ---------- */
@@ -331,12 +358,14 @@ window.onUsbChanged = function () {
   if (before === after && lastSig) return;
   lastSig = after;
   if (P.open && !recOf(P.folder)) { closePlayer(); }
-  if (!P.open) renderHome(true);
+  if (!USB.list.length && view !== "home" && !P.open) setView("home");
+  if (!P.open && view === "home") renderHome(true);
   quaGet(true);
 };
 
 /* ---------- spatial focus (TV remote arrows) ---------- */
 let cur = null;
+const $ = id => document.getElementById(id);
 function focusables(root) { return [...(root || document).querySelectorAll("[data-f]")].filter(e => e.offsetParent !== null); }
 function setFocus(el, noScroll) {
   if (!el) return;
@@ -345,8 +374,8 @@ function setFocus(el, noScroll) {
   if (!noScroll) scrollToEl(el);
 }
 function scrollToEl(el) {
-  const box = document.getElementById("homeScroll");
-  if (!box.contains(el)) return;
+  const box = ["homeScroll", "plBody", "pickBody"].map(i => document.getElementById(i)).find(b => b.contains(el));
+  if (!box) return;
   const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = b.height * 0.18;
   if (r.top < b.top + pad) box.scrollTop -= (b.top + pad - r.top);
   else if (r.bottom > b.bottom - pad) box.scrollTop += (r.bottom - (b.bottom - pad));
@@ -365,7 +394,8 @@ function moveFocus(dir, root) {
     if (dir === "right") { if (r.left < a.right - 2 && x <= ax) continue; main = x - ax; side = Math.abs(y - ay); }
     if (dir === "up") { if (r.bottom > a.top + 2 && y >= ay) continue; main = ay - y; side = Math.abs(x - ax); }
     if (dir === "down") { if (r.top < a.bottom - 2 && y <= ay) continue; main = y - ay; side = Math.abs(x - ax); }
-    if (main <= 0) continue;
+    if (main <= 6) continue; // the focused card is slightly enlarged, so tiny differences mean "same place"
+    if ((dir === "left" || dir === "right") && Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) < Math.min(r.height, a.height) / 2) continue; // stay on this row
     const sc = main + side * (dir === "up" || dir === "down" ? 0.6 : 3);
     if (sc < bs) { bs = sc; best = e; }
   }
@@ -393,7 +423,13 @@ function renderHome(keepFocus) {
       const r = recOf(last.f), ok = r && r.files[last.s];
       h += `<div class="cont ${ok ? "" : "dim"}" data-f data-k="cont"><div class="play">▶</div><div><b>${t.cont}</b><small>${esc(t.lastAt(SN[last.s - 1] + " (" + last.s + ")", last.a || 1, ok ? recName(r) : (last.name || last.f) + " — " + t.notHere))}</small></div></div>`;
     }
-    h += `<h2>${t.reciters}</h2><div class="rrow">`;
+    const sug = suggested();
+    h += `<h2>${t.pls}</h2><div class="rrow">`;
+    for (const id of PL_IDS.slice().sort((a, b) => (b === sug) - (a === sug))) {
+      const pr = progOf(id), dn = pr && pr.done;
+      h += `<div class="rcard plcard ${id === sug ? "nowp" : ""} ${dn ? "done" : ""}" data-f data-k="pl:${id}"><b>${t.pl[id]}</b><small>${t.items(plOf(id).items.length)} · ${t.min(plMin(id))}</small>${id === sug ? `<span class="tag">${t.now}</span>` : ""}${dn ? `<span class="tag">${t.doneT}</span>` : pr ? `<span class="tag ao">${t.cont}</span>` : ""}</div>`;
+    }
+    h += `</div><h2>${t.reciters}</h2><div class="rrow">`;
     for (const r of USB.list) {
       const tm = timingOf(r.folder);
       h += `<div class="rcard ${r.folder === S.rec ? "sel" : ""}" data-f data-k="rec:${esc(r.folder)}"><b>${esc(recName(r))}</b><small>${esc(r.style || "")}${r.style ? " · " : ""}${t.surahsN(r.n)}</small><span class="tag ${tm ? "" : "ao"}">${tm ? t.words : t.audioOnly}</span></div>`;
@@ -416,6 +452,8 @@ function renderHome(keepFocus) {
   body.innerHTML = h;
   document.getElementById("foot").textContent = t.verLine(NQ.version ? NQ.version() : "");
   let f = prevKey ? body.querySelector(`[data-k="${CSS.escape(prevKey)}"]`) : null;
+  const sg = suggested(), sp = sg && progOf(sg);
+  if (!f && sg && !(sp && sp.done)) f = body.querySelector(`[data-k="pl:${sg}"]`);
   if (!f) f = body.querySelector('[data-k="cont"]:not(.dim)') || body.querySelector(".rcard.sel") || body.querySelector("[data-f]");
   if (!keepFocus) document.getElementById("homeScroll").scrollTop = 0;
   setFocus(f, !!keepFocus);
@@ -426,6 +464,7 @@ function homeOk() {
   const k = cur.dataset.k || "";
   if (k === "retry") { lastSig = ""; onUsbChanged(); renderHome(true); return; }
   if (k === "perm") { NQ.askPerm(); return; }
+  if (k.startsWith("pl:")) { showPl(k.slice(3)); return; }
   if (k === "qua") { quaGet(false); return; }
   if (k === "exit") { NQ.exit(); return; }
   if (k === "lang") { S.lang = S.lang === "ta" ? "en" : "ta"; saveSet(); renderHome(true); return; }
@@ -441,12 +480,143 @@ function homeOk() {
   }
 }
 
+/* ---------- playlists ----------
+   item: { s: surah, e: last surah (a group such as 112–114), a: [from, to] ayahs only, n: how many times } */
+const G3 = { s: 112, e: 114, n: 3 }, KURSI = { s: 2, a: [255, 255], n: 1 }, BAQ2 = { s: 2, a: [285, 286], n: 1 };
+const PL_DEF = {
+  morning: [KURSI, G3],
+  evening: [KURSI, G3],
+  sleep: [{ s: 32, n: 1 }, { s: 67, n: 1 }, BAQ2, G3],
+  friday: [{ s: 18, n: 1 }],
+  daily: [{ s: 36, n: 1 }, { s: 56, n: 1 }]
+};
+const PL_IDS = Object.keys(PL_DEF);
+let view = "home", plId = null;
+const PLS = LS.get("pls", {}), PROG = LS.get("plprog", {});
+const plOf = id => ({ items: (PLS[id] && PLS[id].items) || PL_DEF[id], rec: (PLS[id] && PLS[id].rec) || null });
+function plSave(id, ch) { PLS[id] = Object.assign({}, PLS[id], ch); LS.set("pls", PLS); }
+/* The day changes at 4 in the morning (so "before sleep" after midnight still counts). null = the TV clock is not set. */
+function dayKey() { const d = new Date(Date.now() - 4 * 3600e3); return d.getFullYear() < 2026 ? null : d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function progOf(id) {
+  const p = PROG[id]; if (!p) return null;
+  const d = dayKey(); if (d === null) return p.done ? null : p;
+  return p.day === d ? p : null; // a new day starts fresh
+}
+function progSet(id, v) { if (v) { v.day = dayKey(); PROG[id] = v; } else delete PROG[id]; LS.set("plprog", PROG); }
+function suggested() {
+  if (dayKey() === null) return null;
+  const n = new Date(), h = n.getHours() + n.getMinutes() / 60, d = n.getDay();
+  if (h >= 4 && h < 10) return "morning";
+  if (d === 5 && h >= 10 && h < 18.5) return progOf("friday") && progOf("friday").done && h >= 15.5 ? "evening" : "friday";
+  if (h >= 15.5 && h < 19.5) return "evening";
+  if (h >= 20.5 || h < 4) return "sleep";
+  return "daily";
+}
+/* flat list of what is played, one after another; it = which item it belongs to */
+function stepsOf(id) {
+  const o = [];
+  plOf(id).items.forEach((x, it) => { for (let k = 0; k < (x.n || 1); k++) for (let s = x.s; s <= (x.e || x.s); s++) o.push({ s, a: x.a || null, it }); });
+  return o;
+}
+/* the playlist's reciter; if he cannot play this step (file missing, or some ayahs only and no timing), another one who can */
+function stepRec(id, st) {
+  const want = plOf(id).rec || S.rec, l = USB.list.slice().sort((a, b) => (b.folder === want) - (a.folder === want));
+  const ok = l.find(r => { if (!r.files[st.s]) return false; const t = timingOf(r.folder); return !st.a || !!(t && t[st.s]); });
+  return ok ? ok.folder : null;
+}
+const itemName = x => x.e ? `${SN[x.s - 1]} – ${SN[x.e - 1]} (${x.s}–${x.e})` : x.a ? (x.s === 2 && x.a[0] === 255 ? `${T().kursi} (2:255)` : `${SN[x.s - 1]} · ${T().ayahs} ${x.a[0]}–${x.a[1]}`) : `${SN[x.s - 1]} (${x.s})`;
+function stepMs(id, st) {
+  const f = stepRec(id, st), t = f && timingOf(f), v = t && t[st.s] ? t[st.s].v : (timingOf("Mishary_Alafasy") || {})[st.s] && timingOf("Mishary_Alafasy")[st.s].v;
+  return v ? (st.a ? v[st.a[1] - 1][1] - v[st.a[0] - 1][0] : v[v.length - 1][1]) : 0;
+}
+const mins = ms => Math.max(1, Math.round(ms / 60000));
+const plMin = id => mins(stepsOf(id).reduce((n, st) => n + stepMs(id, st), 0));
+
+function setView(v) {
+  view = v;
+  for (const [k, i] of [["home", "home"], ["pl", "plv"], ["pick", "pick"]]) $(i).classList.toggle("on", k === v);
+}
+function showPl(id, key) {
+  plId = id; setView("pl");
+  const t = T(), pl = plOf(id), pr = progOf(id), steps = stepsOf(id), going = pr && !pr.done && steps[pr.i], b = $("plBody"), top = key ? b.scrollTop : 0;
+  let h = `<div class="vh">${t.pl[id]}</div><div class="vsub">${t.min(plMin(id))}${pr && pr.done ? " · " + t.doneT : ""}</div><div class="setrow">`;
+  if (steps.length) h += `<div class="btn gold" data-f data-k="play">▶ ${going ? t.cont + " " + esc(SN[going.s - 1]) + " " + (pr.a || 1) : t.play}</div>`;
+  if (going) h += `<div class="btn" data-f data-k="over">⟲ ${t.over}</div>`;
+  h += `<div class="btn" data-f data-k="rec">${t.recit}<i>${pl.rec && recOf(pl.rec) ? esc(recName(recOf(pl.rec))) : t.asHome}</i></div><div class="btn" data-f data-k="add">+ ${t.add}</div>`;
+  if (PLS[id] && PLS[id].items) h += `<div class="btn" data-f data-k="reset">${t.reset}</div>`;
+  h += `</div><div class="vsub" style="margin-top:1.2rem">${pl.items.length ? t.plHint : t.emptyPl}</div>`;
+  pl.items.forEach((x, i) => {
+    const ms = steps.filter(q => q.it === i).reduce((n, q) => n + stepMs(id, q), 0);
+    h += `<div class="it"><div class="main ${going && going.it === i ? "at" : ""}" data-f data-k="i:${i}"><span>${i + 1}. ${esc(itemName(x))}</span><small>${t.min(mins(ms))}</small></div>
+      <div class="btn" data-f data-k="n:${i}">${t.times(x.n || 1)}</div><div class="btn" data-f data-k="u:${i}">▲</div><div class="btn" data-f data-k="d:${i}">▼</div><div class="btn" data-f data-k="x:${i}">✕</div></div>`;
+  });
+  b.innerHTML = h; b.scrollTop = top;
+  setFocus((key && b.querySelector(`[data-k="${key}"]`)) || b.querySelector("[data-f]"));
+}
+function plOk() {
+  const k = cur && cur.dataset.k; if (!k) return;
+  const id = plId, items = plOf(id).items.map(x => Object.assign({}, x)), i = +k.slice(2);
+  const put = key => { plSave(id, { items }); progSet(id, null); showPl(id, key); }; // the list changed: old place no longer fits
+  if (k === "play") { const p = progOf(id), go = p && !p.done; playStep(id, stepsOf(id), go ? p.i : 0, go ? p.ms : 0, go ? p.a : 0, 1); }
+  else if (k === "over") playStep(id, stepsOf(id), 0, 0, 0, 1);
+  else if (k === "rec") { const o = [null].concat(USB.list.map(r => r.folder)); plSave(id, { rec: o[(o.indexOf(plOf(id).rec) + 1) % o.length] }); const p = progOf(id); if (p && !p.done) { p.ms = 0; progSet(id, p); } showPl(id, k); }
+  else if (k === "add") showPick();
+  else if (k === "reset") { delete PLS[id].items; LS.set("pls", PLS); progSet(id, null); showPl(id); }
+  else if (k[1] !== ":") return;
+  else if (k[0] === "i") { const st = stepsOf(id); playStep(id, st, st.findIndex(q => q.it === i), 0, 0, 1); }
+  else if (k[0] === "n") { const o = [1, 2, 3, 7]; items[i].n = o[(o.indexOf(items[i].n || 1) + 1) % o.length]; put(k); }
+  else if (k[0] === "u" && i > 0) { items.splice(i - 1, 0, items.splice(i, 1)[0]); put("u:" + (i - 1)); }
+  else if (k[0] === "d" && i < items.length - 1) { items.splice(i + 1, 0, items.splice(i, 1)[0]); put("d:" + (i + 1)); }
+  else if (k[0] === "x") { items.splice(i, 1); put(items.length ? "x:" + Math.min(i, items.length - 1) : "add"); }
+}
+function showPick() {
+  setView("pick");
+  const t = T(); let h = `<div class="vh">${t.pickT} — ${t.pl[plId]}</div><div class="vsub">${t.pickS}</div><div class="pgrid">`;
+  [KURSI, BAQ2, G3].forEach((x, i) => { h += `<div class="btn" style="width:32rem" data-f data-k="g:${i}">${esc(itemName(x))}${x.n > 1 ? " " + t.times(x.n) : ""}</div>`; });
+  h += `</div><div class="pgrid">`;
+  for (let s = 1; s <= 114; s++) h += `<div class="btn" data-f data-k="s:${s}">${s}. ${SN[s - 1]}</div>`;
+  $("pickBody").innerHTML = h + "</div>"; $("pickBody").scrollTop = 0;
+  setFocus($("pickBody").querySelector('[data-k="s:1"]'));
+}
+function pickOk() {
+  const k = cur && cur.dataset.k; if (!k) return;
+  const x = k[0] === "g" ? Object.assign({}, [KURSI, BAQ2, G3][+k.slice(2)]) : { s: +k.slice(2), n: 1 };
+  plSave(plId, { items: plOf(plId).items.concat([x]) }); progSet(plId, null);
+  toast(`${T().added}: ${itemName(x)}`);
+}
+function hereOk() { if (view === "home") homeOk(); else if (view === "pl") plOk(); else pickOk(); }
+
+/* play step i of a playlist; steps nobody on this pendrive can play are skipped (dir = which way) */
+function playStep(id, steps, i, ms, ay, dir) {
+  for (; i >= 0 && i < steps.length; i += dir, ms = 0, ay = 0) {
+    const st = steps[i], f = stepRec(id, st); if (!f) continue;
+    const t = timingOf(f), v = t && t[st.s] ? t[st.s].v : null;
+    const lo = st.a ? st.a[0] - 1 : 0, from = v && st.a ? v[lo][0] : 0;
+    if (v && !(ms > 0) && ay > 1) ms = v[Math.min(v.length, ay) - 1][0]; // another reciter was chosen: same ayah, his timing
+    openPlayer(f, st.s, Math.max(from, ms || 0), Math.max(lo, (ay || 1) - 1), { id, steps, i });
+    return true;
+  }
+  return false;
+}
+function queueNext(dir) {
+  const q = P.q; if (!q) return;
+  if (playStep(q.id, q.steps, q.i + (dir || 1), 0, 0, dir || 1)) return;
+  if (dir === -1) return;
+  // finished: ✓ for today
+  NQ.stop(); P.playing = false; P.ended = true;
+  progSet(q.id, { done: 1 });
+  $("arBox").style.display = "none"; $("trBox").style.display = "none"; $("pNote").style.display = "none";
+  $("doneBox").style.display = "flex"; $("doneT").textContent = "✓ " + T().pl[q.id] + " · " + T().plFin; $("doneS").textContent = T().plFinS;
+}
+/* last ayah index (0-based) and end time of an "ayahs only" step */
+const rng = () => P.q && P.tm ? P.q.steps[P.q.i].a : null;
+
 /* ---------- player (focus mode) ---------- */
 const P = { open: false, folder: null, s: 1, ai: 0, tm: null, playing: false, ended: false, hold: 0, holdT: 0, manual: 0, lastSave: 0, wordsRendered: -1, err: false };
-const $ = id => document.getElementById(id);
 
-function openPlayer(folder, s, ms, ai) {
+function openPlayer(folder, s, ms, ai, q) {
   const r = recOf(folder); if (!r || !r.files[s]) return;
+  P.q = q || null;
   P.open = true; P.folder = folder; P.s = s; P.ai = ai || 0; P.ended = false; P.err = false; P.wordsRendered = -1;
   const file = r.files[s], tmAll = timingOf(folder);
   let tm = tmAll && tmAll[s] ? tmAll[s] : null;
@@ -455,9 +625,9 @@ function openPlayer(folder, s, ms, ai) {
   P.tm = tm;
   if (tm && ms > 0) { P.ai = ayahAt(ms); }
   if (!tm) { P.manual = P.ai; }
-  $("home").classList.remove("on"); $("player").classList.add("on");
+  setView("play"); $("player").classList.add("on");
   $("pNum").textContent = s; $("pName").textContent = SN[s - 1]; $("pAr").textContent = SA[s - 1]; $("pRec").textContent = recName(r);
-  const pr = $("pRep"); pr.style.display = S.rep === "off" ? "none" : ""; pr.textContent = "↻ " + T().rep[S.rep];
+  repBadge();
   $("pNote").style.display = tm ? "none" : ""; $("pNote").textContent = T().aoNote;
   $("doneBox").style.display = "none"; $("arBox").style.display = ""; $("trBox").style.display = "";
   renderHints();
@@ -466,13 +636,20 @@ function openPlayer(folder, s, ms, ai) {
   NQ.play(file[0], ms || 0);
   saveLast(ms || 0, true);
 }
+function repBadge() {
+  const pr = $("pRep"), q = P.q;
+  pr.style.display = q || S.rep !== "off" ? "" : "none";
+  pr.textContent = q ? `${T().pl[q.id]} ${q.i + 1}/${q.steps.length}` : "↻ " + T().rep[S.rep];
+}
 function closePlayer() {
   if (!P.open) return;
-  saveLast(rawPos(), true);
+  if (!P.ended) saveLast(rawPos(), true);
   NQ.stop(); P.open = false; P.playing = false;
-  $("player").classList.remove("on"); $("home").classList.add("on");
+  $("player").classList.remove("on"); setView("home");
   closeMenu();
+  const q = P.q; P.q = null;
   renderHome();
+  if (q) setFocus($("homeBody").querySelector(`[data-k="pl:${q.id}"]`));
 }
 function renderHints() {
   const t = T();
@@ -563,8 +740,9 @@ function tick() {
   const t = curTime(), d = NQ.dur();
   checkDur(d);
   if (P.tm && !P.ended) {
-    const v = P.tm.v;
-    if (S.rep === "ayah" && P.playing && v[P.ai] && t >= v[P.ai][1] - 40 && t < v[P.ai][1] + 1500) { const st = v[P.ai][0]; NQ.seek(st); holdT(st); }
+    const v = P.tm.v, rg = rng();
+    if (rg && P.playing && t >= v[rg[1] - 1][1]) { queueNext(); return; }
+    if (S.rep === "ayah" && !P.q && P.playing && v[P.ai] && t >= v[P.ai][1] - 40 && t < v[P.ai][1] + 1500) { const st = v[P.ai][0]; NQ.seek(st); holdT(st); }
     else {
       const before = (s => s !== 1 && s !== 9)(P.s) && v.length && t < v[0][0] - 150 && v[0][0] > 1500;
       showBism(before);
@@ -593,8 +771,9 @@ function tick() {
 setInterval(() => { try { tick(); } catch (e) { P.jsErr = String(e && e.message || e).slice(0, 120); } }, 80);
 
 function saveLast(ms, force) {
-  if (!P.folder) return;
+  if (!P.folder || (P.q && P.ended)) return;
   P.lastSave = performance.now();
+  if (P.q) { progSet(P.q.id, { i: P.q.i, ms: Math.max(0, ms | 0), a: P.ai + 1 }); return; }
   const r = recOf(P.folder);
   LS.set("last", { f: P.folder, name: r ? r.name : P.folder, s: P.s, a: P.ai + 1, ms: Math.max(0, ms | 0), at: Date.now() });
 }
@@ -606,6 +785,7 @@ window.onAudio = function (ev) {
   else if (ev === "error") { P.playing = false; P.err = true; toast(T().err); }
   else if (ev === "ended") {
     P.playing = false;
+    if (P.q) { if (!P.ended) queueNext(); return; }
     if (S.rep === "surah") { openPlayer(P.folder, P.s, 0, 0); return; }
     const r = recOf(P.folder), nx = nextSurah(+1);
     if (S.auto && nx) { openPlayer(P.folder, nx, 0, 0); return; }
@@ -622,8 +802,8 @@ function nextSurah(dir) {
   return 0;
 }
 function playPause() {
-  if (P.ended) { openPlayer(P.folder, P.s, 0, 0); return; }
-  if (P.err) { openPlayer(P.folder, P.s, curTime(), P.ai); return; }
+  if (P.ended) { if (P.q) playStep(P.q.id, P.q.steps, 0, 0, 0, 1); else openPlayer(P.folder, P.s, 0, 0); return; }
+  if (P.err) { openPlayer(P.folder, P.s, curTime(), P.ai, P.q); return; }
   if (P.playing) { freeze(); NQ.pause(); P.playing = false; }
   else { NQ.resume(); }
 }
@@ -633,13 +813,17 @@ function stepAyah(dir) {
   if (!P.tm) { P.manual = Math.max(0, Math.min(n - 1, P.ai + dir)); renderAyah(P.manual, true); saveLast(NQ.pos()); return; }
   const v = P.tm.v, t = curTime();
   let target;
+  const rg = rng();
+  if (rg && dir > 0 && P.ai >= rg[1] - 1) { queueNext(); return; }
   if (dir > 0) target = Math.min(v.length - 1, P.ai + 1);
   else target = (t - v[P.ai][0] > 2500) ? P.ai : Math.max(0, P.ai - 1);
+  if (rg) target = Math.max(rg[0] - 1, target);
   const st = v[target][0];
   NQ.seek(st); holdT(st); if (!P.clock) P.raw = -1; showBism(false); renderAyah(target, true);
   if (!P.playing) NQ.resume();
 }
 function stepSurah(dir) {
+  if (P.q) { if (!P.ended) queueNext(dir); return; }
   const nx = nextSurah(dir);
   if (nx) openPlayer(P.folder, nx, 0, 0);
   else toast(dir > 0 ? "—" : "—");
@@ -668,7 +852,7 @@ function menuOk() {
   if (k === "auto") S.auto = !S.auto;
   if (k === "lang") S.lang = S.lang === "ta" ? "en" : "ta";
   saveSet(); menuPrev = k;
-  const pr = $("pRep"); pr.style.display = S.rep === "off" ? "none" : ""; pr.textContent = "↻ " + T().rep[S.rep];
+  repBadge();
   $("pAyah").textContent = `${T().ayah} ${P.ai + 1} / ${DATA.count[P.s]}`;
   const r = recOf(P.folder); $("pRec").textContent = recName(r);
   $("pNote").textContent = P.tm ? T().tmNote : T().aoNote;
@@ -715,10 +899,10 @@ function handle(k, repeat) {
     else if (k === "up") { if (!repeat) stepSurah(-1); }
     return;
   }
-  if (k === "ok") homeOk(); else moveFocus(k, $("homeBody"));
+  if (k === "ok") { if (!repeat) hereOk(); } else moveFocus(k, $(view === "pl" ? "plBody" : view === "pick" ? "pickBody" : "homeBody"));
 }
 window.NQkey = function (k) {
-  if (!P.open) { if (k === "menu") return; if (k === "play" || k === "playpause") { if (cur) homeOk(); } return; }
+  if (!P.open) { if (k === "menu") return; if (k === "play" || k === "playpause") { if (cur) hereOk(); } return; }
   if (k === "menu") { menuOpen ? closeMenu() : openMenu(); return; }
   if (k === "playpause") playPause();
   else if (k === "play") { if (!P.playing) playPause(); }
@@ -732,6 +916,8 @@ window.NQkey = function (k) {
 window.NQback = function () {
   if (menuOpen) { closeMenu(); return true; }
   if (P.open) { closePlayer(); return true; }
+  if (view === "pick") { showPl(plId, "add"); return true; }
+  if (view === "pl") { setView("home"); renderHome(); setFocus($("homeBody").querySelector(`[data-k="pl:${plId}"]`)); return true; }
   return false;
 };
 /* Home button pressed (app goes to background): remember the place */
