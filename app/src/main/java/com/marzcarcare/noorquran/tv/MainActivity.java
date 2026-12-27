@@ -9,16 +9,15 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
-import android.media.AudioAttributes;
 import android.media.AudioManager;
-import android.media.MediaPlayer;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.provider.MediaStore;
@@ -30,6 +29,18 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.mp3.Mp3Extractor;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -54,10 +65,11 @@ import java.util.zip.ZipInputStream;
 /**
  * Noor Quran TV — plays Quran recitation from a USB pendrive, fully offline.
  * The screens are drawn by assets/index.html (WebView); this class finds the
- * mp3 files on the pendrive and plays them with Android's own MediaPlayer.
+ * mp3 files on the pendrive and plays them with ExoPlayer (exact jumps in VBR mp3s).
  *
  * Pendrive layout:  NoorQuranTV/<Reciter_Folder>/001.mp3 … 114.mp3
  */
+@OptIn(markerClass = UnstableApi.class)
 public class MainActivity extends Activity {
 
     static final String ROOT = "NoorQuranTV";
@@ -65,12 +77,13 @@ public class MainActivity extends Activity {
 
     WebView web;
     final Handler ui = new Handler(Looper.getMainLooper());
-    MediaPlayer mp;
-    final Object lock = new Object();
-    volatile boolean prepared = false;
-    volatile boolean playing = false;
-    volatile int lastPos = 0;
+    ExoPlayer player;                 // used on the main thread only
+    volatile boolean playing = false; // sound is really coming out now
     volatile int duration = 0;
+    // last known position + when it was read, so the screen (another thread) can ask at any time
+    final Object lock = new Object();
+    int posBase = 0;
+    long posAt = 0;
     String currentSrc = null;
 
     final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
@@ -195,90 +208,122 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         try { unregisterReceiver(usbReceiver); } catch (Exception ignored) {}
-        stopAudio();
+        currentSrc = null;
+        ui.removeCallbacks(ticker);
+        if (player != null) { player.release(); player = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
 
     // ---------- audio ----------
+    void setPos(long ms) {
+        synchronized (lock) { posBase = (int) Math.max(0, ms); posAt = SystemClock.elapsedRealtime(); }
+    }
+
+    int getPos() {
+        synchronized (lock) {
+            // the reading is refreshed 10 times a second; never run ahead more than half a second
+            return playing ? posBase + (int) Math.min(500, SystemClock.elapsedRealtime() - posAt) : posBase;
+        }
+    }
+
+    final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null || currentSrc == null) return;
+            setPos(player.getCurrentPosition());
+            long d = player.getDuration();
+            if (d != C.TIME_UNSET && d > 0) duration = (int) d;
+            ui.postDelayed(this, 100);
+        }
+    };
+
+    ExoPlayer player() {
+        if (player != null) return player;
+        // Index seeking: reads every mp3 frame up to the wanted place, so the voice is exactly where the
+        // position says. (Other ways only guess inside VBR files, and the word highlight goes out of step.)
+        DefaultExtractorsFactory ex = new DefaultExtractorsFactory().setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING);
+        player = new ExoPlayer.Builder(this, new DefaultMediaSourceFactory(this, ex)).build();
+        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), false);
+        player.setWakeMode(C.WAKE_MODE_LOCAL);
+        player.addListener(new Player.Listener() {
+            @Override public void onIsPlayingChanged(boolean is) {
+                setPos(player.getCurrentPosition());
+                playing = is;
+                if (is) { keepScreenOn(true); js("window.onAudio&&onAudio('playing')"); }
+            }
+            @Override public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_ENDED && currentSrc != null) js("window.onAudio&&onAudio('ended')");
+            }
+            @Override public void onPlayerError(PlaybackException e) {
+                playing = false;
+                currentSrc = null;
+                js("window.onAudio&&onAudio('error')");
+            }
+        });
+        return player;
+    }
+
     void playAudio(final String src, final int startMs) {
         ui.post(() -> {
-            synchronized (lock) {
-                try {
-                    if (mp != null && src.equals(currentSrc) && prepared) {
-                        mp.seekTo(startMs);
-                        mp.start();
-                        playing = true;
-                        keepScreenOn(true);
-                        js("window.onAudio&&onAudio('playing')");
-                        return;
-                    }
-                    releasePlayer();
-                    mp = new MediaPlayer();
-                    if (Build.VERSION.SDK_INT >= 21) {
-                        mp.setAudioAttributes(new AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_MEDIA)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-                    }
-                    mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-                    if (src.startsWith("content:")) mp.setDataSource(MainActivity.this, Uri.parse(src));
-                    else mp.setDataSource(src);
-                    currentSrc = src;
-                    prepared = false;
+            try {
+                ExoPlayer p = player();
+                setPos(startMs);
+                if (src.equals(currentSrc)) {
+                    boolean was = p.isPlaying();
+                    p.seekTo(startMs);
+                    p.play();
+                    if (was) js("window.onAudio&&onAudio('playing')");
+                } else {
                     duration = 0;
-                    lastPos = startMs;
-                    mp.setOnPreparedListener(p -> {
-                        synchronized (lock) {
-                            prepared = true;
-                            duration = p.getDuration();
-                            if (startMs > 0) p.seekTo(startMs);
-                            p.start();
-                            playing = true;
-                        }
-                        keepScreenOn(true);
-                        js("window.onAudio&&onAudio('playing')");
-                    });
-                    mp.setOnCompletionListener(p -> {
-                        playing = false;
-                        js("window.onAudio&&onAudio('ended')");
-                    });
-                    mp.setOnErrorListener((p, what, extra) -> {
-                        playing = false;
-                        js("window.onAudio&&onAudio('error')");
-                        return true;
-                    });
-                    mp.prepareAsync();
-                } catch (Exception ex) {
-                    playing = false;
-                    js("window.onAudio&&onAudio('error')");
+                    currentSrc = src;
+                    p.setMediaItem(MediaItem.fromUri(src.startsWith("content:") ? Uri.parse(src) : Uri.fromFile(new File(src))), startMs);
+                    p.prepare();
+                    p.play();
+                    readLength(src);
                 }
+                keepScreenOn(true);
+                ui.removeCallbacks(ticker);
+                ui.post(ticker);
+            } catch (Exception ex) {
+                playing = false;
+                js("window.onAudio&&onAudio('error')");
             }
         });
     }
 
-    void pauseAudio() {
-        synchronized (lock) {
+    /** Total length for the progress bar (the player itself may not know it for some mp3s). */
+    void readLength(final String src) {
+        new Thread(() -> {
+            MediaMetadataRetriever r = new MediaMetadataRetriever();
             try {
-                if (mp != null && prepared && mp.isPlaying()) { lastPos = mp.getCurrentPosition(); mp.pause(); }
-            } catch (Exception ignored) {}
-            playing = false;
-        }
-        keepScreenOn(false);
+                if (src.startsWith("content:")) r.setDataSource(MainActivity.this, Uri.parse(src));
+                else r.setDataSource(src);
+                String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                final int ms = d == null ? 0 : Integer.parseInt(d);
+                ui.post(() -> { if (duration == 0 && src.equals(currentSrc)) duration = ms; });
+            } catch (Exception ignored) {
+            } finally {
+                try { r.release(); } catch (Exception ignored) {}
+            }
+        }).start();
+    }
+
+    void pauseAudio() {
+        ui.post(() -> {
+            if (player != null) { player.pause(); setPos(player.getCurrentPosition()); }
+            keepScreenOn(false);
+        });
     }
 
     void stopAudio() {
-        synchronized (lock) { releasePlayer(); }
-        keepScreenOn(false);
-    }
-
-    void releasePlayer() {
-        if (mp != null) {
-            try { mp.reset(); mp.release(); } catch (Exception ignored) {}
-            mp = null;
-        }
-        prepared = false;
-        playing = false;
-        currentSrc = null;
+        ui.post(() -> {
+            currentSrc = null;
+            ui.removeCallbacks(ticker);
+            if (player != null) { player.stop(); player.clearMediaItems(); }
+            playing = false;
+            keepScreenOn(false);
+        });
     }
 
     void keepScreenOn(final boolean on) {
@@ -484,28 +529,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void play(String src, int ms) { playAudio(src, Math.max(0, ms)); }
         @JavascriptInterface public void pause() { pauseAudio(); js("window.onAudio&&onAudio('paused')"); }
         @JavascriptInterface public void resume() {
-            ui.post(() -> {
-                synchronized (lock) {
-                    try {
-                        if (mp != null && prepared) { mp.start(); playing = true; keepScreenOn(true); js("window.onAudio&&onAudio('playing')"); }
-                    } catch (Exception ignored) {}
-                }
-            });
+            ui.post(() -> { if (player != null && currentSrc != null) player.play(); });
         }
         @JavascriptInterface public void stop() { stopAudio(); }
         @JavascriptInterface public void seek(int ms) {
-            ui.post(() -> {
-                synchronized (lock) {
-                    try { if (mp != null && prepared) { mp.seekTo(Math.max(0, ms)); lastPos = ms; } } catch (Exception ignored) {}
-                }
-            });
+            setPos(ms);
+            ui.post(() -> { if (player != null && currentSrc != null) { player.seekTo(Math.max(0, ms)); setPos(ms); } });
         }
-        @JavascriptInterface public int pos() {
-            synchronized (lock) {
-                try { if (mp != null && prepared) lastPos = mp.getCurrentPosition(); } catch (Exception ignored) {}
-                return lastPos;
-            }
-        }
+        @JavascriptInterface public int pos() { return getPos(); }
         @JavascriptInterface public int dur() { return duration; }
         @JavascriptInterface public boolean isPlaying() { return playing; }
         @JavascriptInterface public String version() {

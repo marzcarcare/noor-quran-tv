@@ -113,6 +113,14 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
 .mbox{background:var(--ink2);border:1px solid var(--line);border-radius:1.4rem;padding:1.6rem 2rem;min-width:34rem;display:flex;flex-direction:column;gap:.9rem}
 .mbox h3{color:var(--gold);font-size:1.2rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.3rem}
 .mbox .btn{display:flex;justify-content:space-between;font-size:1.25rem}
+
+/* older TV WebViews have no "gap" in flex rows: space the items with margins there */
+@supports not (inset:0){
+  .ptop>*+*,.prow>*+*:not(.hints),.hints>*+*,.top>*+*:not(.pill),.btns>*+*,.cont>*+*{margin-left:1.1rem}
+  .rrow>*,.setrow>*{margin:0 1.1rem .8rem 0}
+  .mbox>*+*{margin-top:.8rem}
+  #trBox{margin-top:1rem}#pNote{margin-top:.8rem}
+}
 </style>
 </head>
 <body>
@@ -198,7 +206,7 @@ const TXT = {
   en: {
     usbOk: n => `USB ✓ · ${n} reciter${n === 1 ? "" : "s"}`, usbNo: "No USB found", cont: "Continue", ayah: "Ayah", reciters: "Reciters", surahs: "Surahs",
     settings: "Settings", trans: "Translation", repeat: "Repeat", auto: "Next surah", lang: "Language", on: "On", off: "Off",
-    tr: { ta: "Tamil", en: "English", both: "Tamil + English", none: "Off" }, rep: { off: "Off", ayah: "Ayah", surah: "Surah" },
+    tr: { ta: "Tamil", none: "Off" }, rep: { off: "Off", ayah: "Ayah", surah: "Surah" },
     words: "word highlight", audioOnly: "audio only", surahsN: n => `${n} surahs`, notHere: "Not on this USB",
     noUsbT: "Plug in the Noor Quran pendrive",
     noUsbB: `The pendrive must have the folder <code>NoorQuranTV</code> with one folder per reciter, for example <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. After plugging it in, wait a few seconds — this screen updates by itself.`,
@@ -208,12 +216,12 @@ const TXT = {
     aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
     fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
     getT: "Get word highlight for Islam Sobhi", getS: "One time only: connect the TV to Wi-Fi and press OK", getting: "Downloading word timing…", gotT: "✓ Word highlight is ready — no internet needed now", getErr: "Could not download. Check the Wi-Fi and try again", info: "Check info",
-    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Abdul Hameed Baqavi · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
+    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Abdul Hameed Baqavi · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   },
   ta: {
     usbOk: n => `USB ✓ · ${n} காரி`, usbNo: "USB இல்லை", cont: "தொடரவா?", ayah: "ஆயத்", reciters: "காரிகள்", surahs: "சூராக்கள்",
     settings: "அமைப்புகள்", trans: "மொழிபெயர்ப்பு", repeat: "மீண்டும்", auto: "அடுத்த சூரா", lang: "மொழி", on: "ஆம்", off: "இல்லை",
-    tr: { ta: "தமிழ்", en: "ஆங்கிலம்", both: "தமிழ் + ஆங்கிலம்", none: "இல்லை" }, rep: { off: "இல்லை", ayah: "ஆயத்", surah: "சூரா" },
+    tr: { ta: "தமிழ்", none: "இல்லை" }, rep: { off: "இல்லை", ayah: "ஆயத்", surah: "சூரா" },
     words: "வார்த்தை highlight", audioOnly: "audio மட்டும்", surahsN: n => `${n} சூராக்கள்`, notHere: "இந்த USB-ல் இல்லை",
     noUsbT: "Noor Quran pendrive-ஐ TV-ல் இணைக்கவும்",
     noUsbB: `Pendrive-ல் <code>NoorQuranTV</code> என்ற folder இருக்க வேண்டும்; அதில் ஒவ்வொரு காரிக்கும் ஒரு folder — உதா: <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. இணைத்த பின் சில விநாடிகள் காத்திருங்கள் — இந்த திரை தானாக மாறும்.`,
@@ -223,24 +231,23 @@ const TXT = {
     aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
     fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
     getT: "இஸ்லாம் சுப்ஹி வார்த்தை highlight-ஐ எடு", getS: "ஒரு முறை மட்டும்: TV-ஐ Wi-Fi-ல் இணைத்து OK அழுத்தவும்", getting: "Timing download ஆகிறது…", gotT: "✓ Highlight தயார் — இனி இன்டர்நெட் தேவையில்லை", getErr: "Download ஆகவில்லை. Wi-Fi-ஐ பார்த்து மீண்டும் முயலவும்", info: "சோதனை விவரம்",
-    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Abdul Hameed Baqavi · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
+    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Abdul Hameed Baqavi · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   }
 };
 
 /* ---------- saved settings (only settings + last place; no users) ---------- */
 const LS = { get(k, d) { try { const v = localStorage.getItem("nqtv_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem("nqtv_" + k, JSON.stringify(v)); } catch (e) {} } };
-const S = { lang: LS.get("lang", "en"), tr: LS.get("tr", "both"), rep: LS.get("rep", "off"), auto: LS.get("auto", true), rec: LS.get("rec", null) };
+const S = { lang: LS.get("lang", "en"), tr: LS.get("tr", "ta") === "none" ? "none" : "ta", rep: LS.get("rep", "off"), auto: LS.get("auto", true), rec: LS.get("rec", null) };
 const T = () => TXT[S.lang] || TXT.en;
 const saveSet = () => { for (const k of ["lang", "tr", "rep", "auto", "rec"]) LS.set(k, S[k]); };
 
 /* ---------- data inside the app ---------- */
-const DATA = { words: null, ta: null, en: null, count: [], tm: {} };
+const DATA = { words: null, ta: null, count: [], tm: {} };
 function loadJson(p) { const s = NQ.asset(p); if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } }
 function loadData() {
   const w = loadJson("data/script-qpc.json"); DATA.words = w ? w.data : {};
   const ta = loadJson("data/tr-133.json"); DATA.ta = ta ? ta.data : {};
-  const en = loadJson("data/tr-20.json"); DATA.en = en ? en.data : {};
   const C = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
   for (let s = 1; s <= 114; s++) DATA.count[s] = C[s - 1];
   const cfg = loadJson("reciters.json"); DATA.known = (cfg && cfg.reciters) || [];
@@ -422,7 +429,7 @@ function homeOk() {
   if (k === "qua") { quaGet(false); return; }
   if (k === "exit") { NQ.exit(); return; }
   if (k === "lang") { S.lang = S.lang === "ta" ? "en" : "ta"; saveSet(); renderHome(true); return; }
-  if (k === "tr") { const o = ["both", "ta", "en", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; saveSet(); renderHome(true); return; }
+  if (k === "tr") { const o = ["ta", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; saveSet(); renderHome(true); return; }
   if (k === "rep") { const o = ["off", "ayah", "surah"]; S.rep = o[(o.indexOf(S.rep) + 1) % o.length]; saveSet(); renderHome(true); return; }
   if (k === "auto") { S.auto = !S.auto; saveSet(); renderHome(true); return; }
   if (k.startsWith("rec:")) { S.rec = k.slice(4); saveSet(); renderHome(true); return; }
@@ -487,8 +494,7 @@ function renderAyah(ai, force) {
   const ar = $("arText");
   ar.innerHTML = words.map((w, i) => `<span class="w" data-i="${i + 1}">${esc(w)}</span>`).join(" ") + ` <span class="end">${toArNum(ai + 1)}</span>`;
   const tb = $("trBox"); let th = "";
-  if (S.tr === "ta" || S.tr === "both") th += `<div class="tr ta" lang="ta">${esc(DATA.ta[key] || "")}</div>`;
-  if (S.tr === "en" || S.tr === "both") th += `<div class="tr en" lang="en">${esc(DATA.en[key] || "")}</div>`;
+  if (S.tr === "ta") th += `<div class="tr ta" lang="ta">${esc(DATA.ta[key] || "")}</div>`;
   tb.innerHTML = th;
   $("pAyah").textContent = `${T().ayah} ${ai + 1} / ${n}`;
   fitAyah();
@@ -533,7 +539,7 @@ function holdT(ms) { P.hold = ms; P.holdT = performance.now(); }
 function rawPos() {
   const t = NQ.pos(), n = performance.now();
   if (t !== P.raw) { P.raw = t; P.rawT = n; P.clock = false; return t; }
-  if (!P.playing) { P.rawT = n; }
+  if (!P.playing || !NQ.isPlaying()) { P.rawT = n; } // paused, or still finding the place in the file
   else if (n - P.rawT > 1500) P.clock = true;
   return P.clock ? P.hold + (P.playing ? n - P.holdT : 0) : t;
 }
@@ -581,7 +587,7 @@ function tick() {
   }
   $("pBar").style.width = d > 0 ? Math.min(100, t / d * 100) + "%" : "0%";
   $("pTime").textContent = `${fmtT(t)} / ${d > 0 ? fmtT(d) : "–:––"}`;
-  $("pSt").textContent = P.playing ? "❚❚" : "▶";
+  $("pSt").textContent = !P.playing ? (P.started || P.err || P.ended ? "▶" : "…") : NQ.isPlaying() ? "❚❚" : "…";
   if (P.playing && performance.now() - P.lastSave > 3000) saveLast(t);
 }
 setInterval(() => { try { tick(); } catch (e) { P.jsErr = String(e && e.message || e).slice(0, 120); } }, 80);
@@ -657,7 +663,7 @@ function closeMenu() { $("menu").classList.remove("on"); menuOpen = false; if (c
 function menuOk() {
   const k = cur && cur.dataset.k; if (!k) return;
   if (k === "close") { closeMenu(); return; }
-  if (k === "tr") { const o = ["both", "ta", "en", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; }
+  if (k === "tr") { const o = ["ta", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; }
   if (k === "rep") { const o = ["off", "ayah", "surah"]; S.rep = o[(o.indexOf(S.rep) + 1) % o.length]; }
   if (k === "auto") S.auto = !S.auto;
   if (k === "lang") S.lang = S.lang === "ta" ? "en" : "ta";
