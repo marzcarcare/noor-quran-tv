@@ -1,0 +1,60 @@
+12-27 17:12:15.058  1911  1938 I ActivityManager: Start proc 5600:com.android.chrome/u0a133 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-27 17:12:16.019  2062  3367 I aopq    : Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+12-27 17:12:20.650  6269  6269 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:20.657  6269  6269 I AndroidRuntime: Using default boot image
+12-27 17:12:20.657  6269  6269 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:20.818  6269  6269 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:20.877  6269  6269 D AndroidRuntime: Shutting down VM
+12-27 17:12:21.992  6283  6283 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:21.994  6283  6283 I AndroidRuntime: Using default boot image
+12-27 17:12:21.995  6283  6283 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:22.062  6283  6283 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:22.248  6283  6283 D AndroidRuntime: Shutting down VM
+12-27 17:12:23.398  6295  6295 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:23.399  6295  6295 I AndroidRuntime: Using default boot image
+12-27 17:12:23.399  6295  6295 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:23.468  6295  6295 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:23.475  6295  6295 D AndroidRuntime: Shutting down VM
+12-27 17:12:23.556  4422  4422 I ExoPlayerImpl: Init 2948091 [AndroidXMedia3/1.4.1] [generic_x86_64, Android SDK built for x86_64, Google, 29]
+12-27 17:12:36.399  6471  6471 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:36.419  6471  6471 I AndroidRuntime: Using default boot image
+12-27 17:12:36.419  6471  6471 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:36.491  6471  6471 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:36.506  6471  6471 D AndroidRuntime: Shutting down VM
+12-27 17:12:37.614  6485  6485 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:37.616  6485  6485 I AndroidRuntime: Using default boot image
+12-27 17:12:37.616  6485  6485 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:37.701  6485  6485 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:37.704  6485  6485 D AndroidRuntime: Shutting down VM
+12-27 17:12:38.920  6500  6500 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:38.921  6500  6500 I AndroidRuntime: Using default boot image
+12-27 17:12:38.921  6500  6500 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:39.002  6500  6500 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:39.005  6500  6500 D AndroidRuntime: Shutting down VM
+12-27 17:12:44.096  6526  6526 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:44.098  6526  6526 I AndroidRuntime: Using default boot image
+12-27 17:12:44.098  6526  6526 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:44.160  6526  6526 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:44.168  6526  6526 D AndroidRuntime: Shutting down VM
+12-27 17:12:44.180  6526  6536 I AndroidRuntime: NOTE: attach of thread 'Binder:6526_1' failed
+12-27 17:12:46.800  6555  6555 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:12:46.801  6555  6555 I AndroidRuntime: Using default boot image
+12-27 17:12:46.801  6555  6555 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:12:46.850  6555  6555 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:12:46.855  6555  6555 D AndroidRuntime: Shutting down VM
+12-27 17:12:48.908  1911  1985 I ActivityManager: Killing 4464:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0/u0a146i0 (adj 0): isolated not needed
+12-27 17:12:50.138  6596  6596 I chromium: [INFO:library_loader_hooks.cc(50)] Chromium logging enabled: level = 0, default verbosity = 0
+12-27 17:12:50.180  6596  6596 I cr_BrowserStartup: Initializing chromium process, singleProcess=false
+12-27 17:12:50.207  1911  1938 I ActivityManager: Start proc 6626:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0/u0i1 for  {com.marzcarcare.noorquran.tv/org.chromium.content.app.SandboxedProcessService0}
+12-27 17:12:50.394  6626  6650 I chromium: [INFO:library_loader_hooks.cc(50)] Chromium logging enabled: level = 0, default verbosity = 0
+12-27 17:13:02.892  6689  6689 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:13:02.893  6689  6689 I AndroidRuntime: Using default boot image
+12-27 17:13:02.893  6689  6689 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:13:02.945  6689  6689 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:13:02.951  6689  6689 D AndroidRuntime: Shutting down VM
+12-27 17:13:02.986  6596  6596 I ExoPlayerImpl: Init 9dc7ab8 [AndroidXMedia3/1.4.1] [generic_x86_64, Android SDK built for x86_64, Google, 29]
+12-27 17:13:08.925  6715  6715 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:13:08.928  6715  6715 I AndroidRuntime: Using default boot image
+12-27 17:13:08.928  6715  6715 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:13:09.035  6715  6715 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 17:13:09.046  6715  6715 D AndroidRuntime: Shutting down VM
