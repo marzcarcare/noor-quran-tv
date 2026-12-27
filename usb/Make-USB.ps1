@@ -12,20 +12,44 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 function Ask($q, $def) { $a = Read-Host $q; if ([string]::IsNullOrWhiteSpace($a)) { return $def } else { return $a.Trim() } }
 
 # ---------- 1) choose the pendrive ----------
-$drives = @(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=2")
+# Many pendrives (SanDisk, Samsung, USB 3.0) tell Windows they are a "fixed disk", not "removable",
+# so we look for every drive on a USB cable, plus every removable drive.
+$sys = $env:SystemDrive
+$found = @{}
+try {
+  foreach ($disk in @(Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq "USB" -or $_.PNPDeviceID -like "USBSTOR*" -or $_.MediaType -match "Removable|External" })) {
+    foreach ($part in @(Get-CimAssociatedInstance -InputObject $disk -ResultClassName Win32_DiskPartition)) {
+      foreach ($ld in @(Get-CimAssociatedInstance -InputObject $part -ResultClassName Win32_LogicalDisk)) { $found[$ld.DeviceID] = $ld }
+    }
+  }
+} catch {}
+try { foreach ($ld in @(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=2")) { if ($ld.Size) { $found[$ld.DeviceID] = $ld } } } catch {}
+$drives = @($found.Values | Where-Object { $_.DeviceID -ne $sys } | Sort-Object DeviceID)
+
 if ($drives.Count -eq 0) {
-  Write-Host "No pendrive found. Plug it in and run Make-USB.bat again." -ForegroundColor Red
-  exit 1
+  Write-Host "Could not tell which drive is the pendrive." -ForegroundColor Yellow
+  Write-Host "All drives on this PC (do NOT choose $sys):"
+  $drives = @(Get-CimInstance Win32_LogicalDisk | Where-Object { ($_.DriveType -eq 2 -or $_.DriveType -eq 3) -and $_.DeviceID -ne $sys -and $_.Size })
+  if ($drives.Count -eq 0) {
+    Write-Host "No drive found. Is the pendrive plugged in and does it show in This PC?" -ForegroundColor Red
+    Write-Host "If This PC shows no letter for it: right-click Start > Disk Management > give it a letter / format it (exFAT)." -ForegroundColor Red
+    exit 1
+  }
 }
-Write-Host "Pendrives found:"
+Write-Host "Drives found:"
 foreach ($d in $drives) {
   $free = [math]::Round($d.FreeSpace / 1GB, 1); $size = [math]::Round($d.Size / 1GB, 1)
   Write-Host ("   {0}  {1}  free {2} GB of {3} GB" -f $d.DeviceID, $d.VolumeName, $free, $size)
 }
 $def = $drives[0].DeviceID.Substring(0,1)
 $letter = (Ask "Pendrive letter [$def]" $def).Substring(0,1).ToUpper()
-$drive = $drives | Where-Object { $_.DeviceID -eq "${letter}:" }
-if (-not $drive) { Write-Host "$letter`: is not a pendrive. Stopped." -ForegroundColor Red; exit 1 }
+if ("${letter}:" -eq $sys) { Write-Host "$letter`: is the Windows drive. Stopped." -ForegroundColor Red; exit 1 }
+$drive = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${letter}:'"
+if (-not $drive -or -not $drive.Size) { Write-Host "$letter`: not found. Stopped." -ForegroundColor Red; exit 1 }
+if (-not ($drives | Where-Object { $_.DeviceID -eq "${letter}:" })) {
+  $ok = Ask "$letter`: does not look like a pendrive. Type YES to use it anyway" ""
+  if ($ok -ne "YES") { Write-Host "Stopped." ; exit 1 }
+}
 $root = "${letter}:\"
 
 # ---------- 2) app + folders ----------
