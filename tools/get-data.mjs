@@ -26,7 +26,7 @@ async function get(url, bin) {
 
 // 1) packs from the phone app
 const packs = {};
-for (const id of ["script-qpc", "tr-50", "tr-20", "tm-7"]) {
+for (const id of ["script-qpc", "tr-133", "tr-20", "tm-7"]) {
   packs[id] = await get(PACKS + id + ".json");
   console.log("got", id);
 }
@@ -46,9 +46,9 @@ let total = 0; COUNTS.forEach((n, i) => { for (let a = 1; a <= n; a++) if (words
 if (total !== 6236) throw new Error("Quran text incomplete: " + total);
 
 // 3) translations must be complete too
-for (const id of ["tr-50", "tr-20"]) {
+for (const id of ["tr-133", "tr-20"]) {
   const n = Object.keys(packs[id].data).length;
-  if (n < 6236) console.warn(id, "has", n, "ayahs");
+  if (n < 6236) throw new Error(id + " has only " + n + " ayahs");
 }
 // 4) timing sanity
 const tm = packs["tm-7"].data.surahs;

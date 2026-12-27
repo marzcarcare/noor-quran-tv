@@ -38,4 +38,4 @@ NoorQuranTV/
 
 ## Credits
 
-Quran text and QPC Hafs font: King Fahd Glorious Quran Printing Complex · Tamil: Jan Trust Foundation · English: Saheeh International (via Quran.com) · Audio: QuranicAudio.com / Quran.com, Way2Quran · Word timing: Quran.com
+Quran text and QPC Hafs font: King Fahd Glorious Quran Printing Complex · Tamil: Abdul Hameed Baqavi · English: Saheeh International (via Quran.com) · Audio: QuranicAudio.com / Quran.com, Way2Quran · Word timing: Quran.com

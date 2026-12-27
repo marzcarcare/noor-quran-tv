@@ -204,7 +204,7 @@ const TXT = {
     aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
     fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
     getT: "Get word highlight for Islam Sobhi", getS: "One time only: connect the TV to Wi-Fi and press OK", getting: "Downloading word timing…", gotT: "✓ Word highlight is ready — no internet needed now", getErr: "Could not download. Check the Wi-Fi and try again", info: "Check info",
-    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Jan Trust Foundation · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
+    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Abdul Hameed Baqavi · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   },
   ta: {
     usbOk: n => `USB ✓ · ${n} காரி`, usbNo: "USB இல்லை", cont: "தொடரவா?", ayah: "ஆயத்", reciters: "காரிகள்", surahs: "சூராக்கள்",
@@ -219,7 +219,7 @@ const TXT = {
     aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
     fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
     getT: "இஸ்லாம் சுப்ஹி வார்த்தை highlight-ஐ எடு", getS: "ஒரு முறை மட்டும்: TV-ஐ Wi-Fi-ல் இணைத்து OK அழுத்தவும்", getting: "Timing download ஆகிறது…", gotT: "✓ Highlight தயார் — இனி இன்டர்நெட் தேவையில்லை", getErr: "Download ஆகவில்லை. Wi-Fi-ஐ பார்த்து மீண்டும் முயலவும்", info: "சோதனை விவரம்",
-    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Jan Trust Foundation · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
+    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Abdul Hameed Baqavi · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   }
 };
 
@@ -235,7 +235,7 @@ const DATA = { words: null, ta: null, en: null, count: [], tm: {} };
 function loadJson(p) { const s = NQ.asset(p); if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } }
 function loadData() {
   const w = loadJson("data/script-qpc.json"); DATA.words = w ? w.data : {};
-  const ta = loadJson("data/tr-50.json"); DATA.ta = ta ? ta.data : {};
+  const ta = loadJson("data/tr-133.json"); DATA.ta = ta ? ta.data : {};
   const en = loadJson("data/tr-20.json"); DATA.en = en ? en.data : {};
   const C = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
   for (let s = 1; s <= 114; s++) DATA.count[s] = C[s - 1];
