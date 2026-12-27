@@ -1,5 +1,5 @@
 {
-  "note": "Reciters the app knows. 'folder' = folder name inside NoorQuranTV/ on the pendrive. 'timing' = word-timing file inside the app (empty or missing file = audio only, no ayah follow). Any other folder found on the pendrive also shows, as audio only.",
+  "note": "Reciters the app knows. 'folder' = folder name inside NoorQuranTV/ on the pendrive. 'timing' = word-timing file inside the app (empty or missing file = audio only, no ayah follow). 'qua' = word timing the TV downloads once from QUA. Any other folder found on the pendrive also shows, as audio only.",
   "reciters": [
     {
       "folder": "Mishary_Alafasy",
@@ -14,8 +14,9 @@
       "name": "Islam Sobhi",
       "ta": "இஸ்லாம் சுப்ஹி",
       "style": "Murattal",
-      "timing": "data/tm-islam-sobhi.json",
-      "credit": "Audio: Way2Quran (way2quran.com)"
+      "timing": "",
+      "qua": "islam_sobhi_way2quran",
+      "credit": "Audio: Way2Quran (way2quran.com) · Timing: QUD Technologies - Qur'anic Universal Audio (https://qud.dev)"
     }
   ]
 }

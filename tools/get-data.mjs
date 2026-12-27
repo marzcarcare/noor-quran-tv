@@ -56,9 +56,7 @@ if (Object.keys(tm).length !== 114) throw new Error("Mishary timing incomplete")
 
 for (const [id, p] of Object.entries(packs)) await fs.writeFile(`${OUT}/${id}.json`, JSON.stringify(p));
 
-// 5) Islam Sobhi word timing: only after QUA (QUD Technologies) gives written permission for offline USB use.
-//    Then put the converted file at app/src/main/assets/data/tm-islam-sobhi.json (same format as tm-7.json).
-//    Until then this reciter plays as "audio only".
+// 5) Islam Sobhi word timing is not built in: each TV downloads it once from QUA (see README rules).
 
 // 6) Madinah Mushaf font
 await fs.writeFile(`${FONTS}/qpc-hafs.woff2`, await get(FONT, true));

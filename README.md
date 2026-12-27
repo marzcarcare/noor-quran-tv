@@ -14,7 +14,7 @@ GitHub → **Releases → Noor Quran TV** → download **NoorQuranTV-USB-Kit.zip
 NoorQuranTV.apk
 NoorQuranTV/
   Mishary_Alafasy/001.mp3 … 114.mp3   ← must be the QuranicAudio "qdc" files (Make-USB.bat downloads these) so the word timing matches
-  Islam_Sobhi/001.mp3 … 114.mp3       ← audio only (no ayah follow) for now
+  Islam_Sobhi/001.mp3 … 114.mp3       ← word highlight after a one-time Wi-Fi download; use the Way2Quran files so the timing matches
   Any_Other_Reciter/001.mp3 …         ← also shows, audio only
 ```
 
@@ -31,7 +31,7 @@ NoorQuranTV/
 
 ## Rules
 
-- **Islam Sobhi word timing** comes from QUA (QUD Technologies), whose licence does not allow passing the files on. Add it (`app/src/main/assets/data/tm-islam-sobhi.json`, built by `tools/get-data.mjs`) **only after QUA gives written permission** for offline USB use. Until then Islam Sobhi plays as audio only.
+- **Islam Sobhi word timing** comes from QUA (QUD Technologies). Each TV downloads it once over Wi-Fi, straight from QUA's own GitHub release, and keeps it privately. Never put QUA files in this repo, its releases or on the pendrive without QUA's written permission. The app must stay free, with no ads, and must show the QUA credit (home screen footer).
 - **Audio** belongs to the reciters/publishers (QuranicAudio.com for Mishary, Way2Quran for Islam Sobhi). Get their permission before giving pendrives to others; keep the emails.
 - Version: change only `NQ_VERSION` at the top of `build.yml`.
 - Signing: `signing/noortv.keystore` keeps every new APK installable over the old one. Before Google Play, switch to a private key kept in repository secrets.

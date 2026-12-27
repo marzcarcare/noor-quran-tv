@@ -13,7 +13,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{font-size:2.1vh}
 html,body{height:100%;background:var(--ink);color:var(--sand);font-family:"Noto Sans Tamil","Roboto",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
-.screen{position:absolute;inset:0;display:none}
+.screen{position:absolute;top:0;right:0;bottom:0;left:0;display:none}
 .screen.on{display:block}
 .ar{font-family:"QPCHafs","Noto Naskh Arabic",serif;direction:rtl}
 
@@ -23,7 +23,7 @@ html,body{height:100%;background:var(--ink);color:var(--sand);font-family:"Noto 
 
 /* ---------- home ---------- */
 #home{overflow:hidden}
-#homeScroll{position:absolute;inset:0;overflow:hidden;padding:2.2rem 3.4rem 3rem}
+#homeScroll{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;padding:2.2rem 3.4rem 3rem}
 .top{display:flex;align-items:center;gap:1.2rem;margin-bottom:1.6rem}
 .logo{width:3.4rem;height:3.4rem;border-radius:.8rem;background:var(--green);display:grid;place-items:center;font-size:2rem;color:var(--gold2)}
 .brand b{font-size:1.9rem;letter-spacing:.02em}
@@ -104,7 +104,7 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
 #doneBox span{font-size:1.2rem;color:var(--sand2)}
 
 /* ---------- menu overlay ---------- */
-#menu{position:absolute;inset:0;background:rgba(10,9,8,.82);display:none;align-items:center;justify-content:center;z-index:8}
+#menu{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(10,9,8,.82);display:none;align-items:center;justify-content:center;z-index:8}
 #menu.on{display:flex}
 .mbox{background:var(--ink2);border:1px solid var(--line);border-radius:1.4rem;padding:1.6rem 2rem;min-width:34rem;display:flex;flex-direction:column;gap:.9rem}
 .mbox h3{color:var(--gold);font-size:1.2rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.3rem}
@@ -201,9 +201,10 @@ const TXT = {
     noPermT: "Allow access to the pendrive", noPermB: "Noor Quran TV needs permission to read the audio files on the USB pendrive.",
     retry: "Check again", allow: "Allow", exit: "Exit",
     hOk: "Play / Pause", hLR: "Ayah", hUD: "Surah", hMenu: "Hold = Settings", hBack: "Back",
-    aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "Timing does not match this file — audio only",
+    aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
     fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
-    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Jan Trust Foundation · English: Saheeh International`
+    getT: "Get word highlight for Islam Sobhi", getS: "One time only: connect the TV to Wi-Fi and press OK", getting: "Downloading word timing…", gotT: "✓ Word highlight is ready — no internet needed now", getErr: "Could not download. Check the Wi-Fi and try again", info: "Check info",
+    lastAt: (s, a, r) => `${s} · ${"Ayah"} ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · free, offline · Quran text: King Fahd Complex · Tamil: Jan Trust Foundation · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   },
   ta: {
     usbOk: n => `USB ✓ · ${n} காரி`, usbNo: "USB இல்லை", cont: "தொடரவா?", ayah: "ஆயத்", reciters: "காரிகள்", surahs: "சூராக்கள்",
@@ -215,9 +216,10 @@ const TXT = {
     noPermT: "Pendrive-ஐ படிக்க அனுமதி தேவை", noPermB: "USB-ல் உள்ள audio file-களை படிக்க Noor Quran TV-க்கு அனுமதி கொடுக்கவும்.",
     retry: "மீண்டும் பார்", allow: "அனுமதி", exit: "வெளியேறு",
     hOk: "Play / Pause", hLR: "ஆயத்", hUD: "சூரா", hMenu: "அழுத்திப் பிடி = அமைப்பு", hBack: "பின்",
-    aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "Timing இந்த file-க்கு பொருந்தவில்லை — audio மட்டும்",
+    aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
     fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
-    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Jan Trust Foundation · English: Saheeh International`
+    getT: "இஸ்லாம் சுப்ஹி வார்த்தை highlight-ஐ எடு", getS: "ஒரு முறை மட்டும்: TV-ஐ Wi-Fi-ல் இணைத்து OK அழுத்தவும்", getting: "Timing download ஆகிறது…", gotT: "✓ Highlight தயார் — இனி இன்டர்நெட் தேவையில்லை", getErr: "Download ஆகவில்லை. Wi-Fi-ஐ பார்த்து மீண்டும் முயலவும்", info: "சோதனை விவரம்",
+    lastAt: (s, a, r) => `${s} · ஆயத் ${a} · ${r}`, verLine: v => `Noor Quran TV ${v} · இலவசம், offline · குர்ஆன் உரை: King Fahd Complex · தமிழ்: Jan Trust Foundation · English: Saheeh International · Word timing: Quran.com; QUD Technologies - Qur'anic Universal Audio (https://qud.dev), QUA Dataset License 1.0: github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE`
   }
 };
 
@@ -244,8 +246,55 @@ function timingOf(folder) {
   const k = DATA.known.find(r => r.folder.toLowerCase() === folder.toLowerCase());
   let tm = null;
   if (k && k.timing) { const j = loadJson(k.timing); tm = j && j.data && j.data.surahs ? j.data.surahs : null; }
+  if (!tm && k && k.qua && NQ.quaRead) { try { const raw = NQ.quaRead(k.qua); if (raw) tm = quaToTiming(JSON.parse(raw)); } catch (e) { tm = null; } }
   return (DATA.tm[folder] = tm);
 }
+/* ---------- Islam Sobhi word timing (QUA). The TV fetches it once, straight from QUA's own GitHub release, and keeps it privately.
+   Never put QUA files in this repo, its releases or on the pendrive. ---------- */
+/* QUA word no. → app word no. (where the app keeps two words together, both light up that one word) */
+function quaWordMap(aw, nQ) {
+  if (aw.length === nQ) return aw.map((_, i) => i + 1);
+  const L = /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF]/, m = [];
+  aw.forEach((w, i) => { const n = String(w).trim().split(/\s+/).filter(t => L.test(t)).length || 1; for (let k = 0; k < n; k++) m.push(i + 1); });
+  return m.length === nQ ? m : null;
+}
+function quaToTiming(W) {
+  const meta = W._meta || {};
+  if (meta.units !== "ms" || meta.riwayah !== "hafs" || meta.audio_category !== "by_surah") return null;
+  const by = {}, out = {};
+  for (const r of W.rows || []) { const x = String(r[0]).split(":"); (by[+x[0]] = by[+x[0]] || []).push({ v: +x[1], s: r[1], e: r[2], k: !!r[3], w: r[5] || [] }); }
+  for (let ch = 1; ch <= 114; ch++) {
+    const rows = by[ch], nA = DATA.count[ch]; if (!rows) continue;
+    const v = new Array(nA).fill(null);
+    for (let i = 0; i < rows.length;) {
+      let j = i; while (j + 1 < rows.length && rows[j + 1].v === rows[i].v) j++;
+      const run = rows.slice(i, j + 1); i = j + 1;
+      const a = run[0].v; if (a < 1 || a > nA || v[a - 1] || !run.some(r => r.k)) continue;
+      let g = [].concat(...run.map(r => r.w)).filter(x => x && x[0] >= 1).sort((x, y) => x[1] - y[1]);
+      const nQ = new Set(g.map(x => x[0])).size, mp = quaWordMap(DATA.words[ch + ":" + a] || [], nQ);
+      g = !mp || g.some(x => x[0] > nQ) ? [] : g.map((x, k) => [mp[x[0] - 1], x[1], Math.max(x[1] + 1, k < g.length - 1 ? Math.min(x[2], g[k + 1][1]) : x[2])]);
+      v[a - 1] = [Math.min(...run.map(r => r.s)), Math.max(...run.map(r => r.e)), g];
+    }
+    // every ayah must be there and in order, or this surah stays audio only
+    if (v.every((x, i) => x && (!i || x[0] > v[i - 1][0]))) out[ch] = { b: 0, v };
+  }
+  return Object.keys(out).length ? out : null;
+}
+let quaBusy = false;
+const quaNeeded = () => USB.list.map(r => DATA.known.find(k => k.folder.toLowerCase() === r.folder.toLowerCase())).find(k => k && k.qua && !timingOf(k.folder));
+function quaGet(silent) {
+  const k = quaNeeded(); if (!k || quaBusy || !NQ.quaFetch) return;
+  quaBusy = true; quaGet.silent = silent; NQ.quaFetch(k.qua);
+  if (!P.open) renderHome(true);
+}
+window.onQua = function (ok) {
+  quaBusy = false; DATA.tm = {};
+  if (ok) {
+    toast(T().gotT);
+    if (P.open && !P.tm) { const t = timingOf(P.folder); if (t && t[P.s]) { P.tm = t[P.s]; $("pNote").style.display = "none"; } }
+  } else if (!quaGet.silent) toast(T().getErr);
+  if (!P.open) renderHome(true);
+};
 
 /* ---------- pendrive ---------- */
 let USB = { folders: {}, perm: true, list: [] };
@@ -272,6 +321,7 @@ window.onUsbChanged = function () {
   lastSig = after;
   if (P.open && !recOf(P.folder)) { closePlayer(); }
   if (!P.open) renderHome(true);
+  quaGet(true);
 };
 
 /* ---------- spatial focus (TV remote arrows) ---------- */
@@ -337,7 +387,9 @@ function renderHome(keepFocus) {
       const tm = timingOf(r.folder);
       h += `<div class="rcard ${r.folder === S.rec ? "sel" : ""}" data-f data-k="rec:${esc(r.folder)}"><b>${esc(recName(r))}</b><small>${esc(r.style || "")}${r.style ? " · " : ""}${t.surahsN(r.n)}</small><span class="tag ${tm ? "" : "ao"}">${tm ? t.words : t.audioOnly}</span></div>`;
     }
-    h += `</div><h2>${t.surahs}</h2><div id="grid">`;
+    h += `</div>`;
+    if (NQ.quaFetch && quaNeeded()) h += `<div class="cont" style="margin-top:1.2rem" data-f data-k="qua"><div class="play">⬇</div><div><b>${quaBusy ? t.getting : t.getT}</b><small>${t.getS}</small></div></div>`;
+    h += `<h2>${t.surahs}</h2><div id="grid">`;
     const r = recOf(S.rec), last2 = LS.get("last", null);
     for (let s = 1; s <= 114; s++) {
       const has = r && r.files[s];
@@ -363,6 +415,7 @@ function homeOk() {
   const k = cur.dataset.k || "";
   if (k === "retry") { lastSig = ""; onUsbChanged(); renderHome(true); return; }
   if (k === "perm") { NQ.askPerm(); return; }
+  if (k === "qua") { quaGet(false); return; }
   if (k === "exit") { NQ.exit(); return; }
   if (k === "lang") { S.lang = S.lang === "ta" ? "en" : "ta"; saveSet(); renderHome(true); return; }
   if (k === "tr") { const o = ["both", "ta", "en", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; saveSet(); renderHome(true); return; }
@@ -385,15 +438,16 @@ function openPlayer(folder, s, ms, ai) {
   const r = recOf(folder); if (!r || !r.files[s]) return;
   P.open = true; P.folder = folder; P.s = s; P.ai = ai || 0; P.ended = false; P.err = false; P.wordsRendered = -1;
   const file = r.files[s], tmAll = timingOf(folder);
-  let tm = tmAll && tmAll[s] ? tmAll[s] : null, mismatch = false;
-  if (tm && tm.b && file[1] && Math.abs(tm.b - file[1]) > 4096) { tm = null; mismatch = true; }
+  let tm = tmAll && tmAll[s] ? tmAll[s] : null;
+  // The file size is NOT a reason to stop following: a tag or cover picture changes it. checkDur() warns if the length differs.
+  P.size = file[1] || 0; P.durSeen = 0; P.raw = -1; P.rawT = 0; P.clock = false; P.started = false;
   P.tm = tm;
   if (tm && ms > 0) { P.ai = ayahAt(ms); }
   if (!tm) { P.manual = P.ai; }
   $("home").classList.remove("on"); $("player").classList.add("on");
   $("pNum").textContent = s; $("pName").textContent = SN[s - 1]; $("pAr").textContent = SA[s - 1]; $("pRec").textContent = recName(r);
   const pr = $("pRep"); pr.style.display = S.rep === "off" ? "none" : ""; pr.textContent = "↻ " + T().rep[S.rep];
-  $("pNote").style.display = tm ? "none" : ""; $("pNote").textContent = mismatch ? T().tmNote : T().aoNote;
+  $("pNote").style.display = tm ? "none" : ""; $("pNote").textContent = T().aoNote;
   $("doneBox").style.display = "none"; $("arBox").style.display = ""; $("trBox").style.display = "";
   renderHints();
   renderAyah(P.ai, true);
@@ -403,7 +457,7 @@ function openPlayer(folder, s, ms, ai) {
 }
 function closePlayer() {
   if (!P.open) return;
-  saveLast(NQ.pos(), true);
+  saveLast(rawPos(), true);
   NQ.stop(); P.open = false; P.playing = false;
   $("player").classList.remove("on"); $("home").classList.add("on");
   closeMenu();
@@ -452,11 +506,32 @@ function showBism(on) {
   else if (ar.dataset.b) { delete ar.dataset.b; renderAyah(P.ai, true); }
 }
 function holdT(ms) { P.hold = ms; P.holdT = performance.now(); }
-function curTime() { const t = NQ.pos(); return performance.now() - P.holdT < 450 ? P.hold + (P.playing ? performance.now() - P.holdT : 0) : t; }
+/* Some TVs keep reporting the same position while the sound plays: then count the time ourselves. */
+function rawPos() {
+  const t = NQ.pos(), n = performance.now();
+  if (t !== P.raw) { P.raw = t; P.rawT = n; P.clock = false; return t; }
+  if (!P.playing) { P.rawT = n; }
+  else if (n - P.rawT > 1500) P.clock = true;
+  return P.clock ? P.hold + (P.playing ? n - P.holdT : 0) : t;
+}
+function freeze() { if (P.clock && P.playing) holdT(rawPos()); }
+function checkDur(d) {
+  if (!P.tm || !(d > 0) || P.durSeen === d) return;
+  P.durSeen = d;
+  const v = P.tm.v, end = v[v.length - 1][1];
+  const off = d < end - 3000 || d > end + Math.max(20000, end * 0.05);
+  $("pNote").style.display = off ? "" : "none"; if (off) $("pNote").textContent = T().tmNote;
+}
+function infoText() {
+  const v = P.tm && P.tm.v, ua = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || "?";
+  return `${P.folder} ${P.s} · timing ${v ? "yes" : "NO"} · size ${P.size}/${(P.tm && P.tm.b) || "-"} · length ${NQ.dur()}/${v ? v[v.length - 1][1] : "-"} · pos ${NQ.pos()}${P.clock ? " (clock)" : ""} · ayah ${P.ai + 1} · web ${ua} · ${NQ.version()}${P.jsErr ? " · ERR " + P.jsErr : ""}`;
+}
+function curTime() { const t = rawPos(); return performance.now() - P.holdT < 450 ? P.hold + (P.playing ? performance.now() - P.holdT : 0) : t; }
 
 function tick() {
   if (!P.open) return;
   const t = curTime(), d = NQ.dur();
+  checkDur(d);
   if (P.tm && !P.ended) {
     const v = P.tm.v;
     if (S.rep === "ayah" && P.playing && v[P.ai] && t >= v[P.ai][1] - 40 && t < v[P.ai][1] + 1500) { const st = v[P.ai][0]; NQ.seek(st); holdT(st); }
@@ -484,7 +559,7 @@ function tick() {
   $("pSt").textContent = P.playing ? "❚❚" : "▶";
   if (P.playing && performance.now() - P.lastSave > 3000) saveLast(t);
 }
-setInterval(tick, 80);
+setInterval(() => { try { tick(); } catch (e) { P.jsErr = String(e && e.message || e).slice(0, 120); } }, 80);
 
 function saveLast(ms, force) {
   if (!P.folder) return;
@@ -495,8 +570,8 @@ function saveLast(ms, force) {
 
 window.onAudio = function (ev) {
   if (!P.open) return;
-  if (ev === "playing") { P.playing = true; P.err = false; }
-  else if (ev === "paused") { P.playing = false; saveLast(NQ.pos()); }
+  if (ev === "playing") { if (P.clock || !P.started) holdT(P.hold); P.started = true; P.playing = true; P.err = false; }
+  else if (ev === "paused") { freeze(); P.playing = false; saveLast(rawPos()); }
   else if (ev === "error") { P.playing = false; P.err = true; toast(T().err); }
   else if (ev === "ended") {
     P.playing = false;
@@ -518,7 +593,7 @@ function nextSurah(dir) {
 function playPause() {
   if (P.ended) { openPlayer(P.folder, P.s, 0, 0); return; }
   if (P.err) { openPlayer(P.folder, P.s, curTime(), P.ai); return; }
-  if (P.playing) { NQ.pause(); P.playing = false; }
+  if (P.playing) { freeze(); NQ.pause(); P.playing = false; }
   else { NQ.resume(); }
 }
 function stepAyah(dir) {
@@ -530,7 +605,7 @@ function stepAyah(dir) {
   if (dir > 0) target = Math.min(v.length - 1, P.ai + 1);
   else target = (t - v[P.ai][0] > 2500) ? P.ai : Math.max(0, P.ai - 1);
   const st = v[target][0];
-  NQ.seek(st); holdT(st); showBism(false); renderAyah(target, true);
+  NQ.seek(st); holdT(st); if (!P.clock) P.raw = -1; showBism(false); renderAyah(target, true);
   if (!P.playing) NQ.resume();
 }
 function stepSurah(dir) {
@@ -548,7 +623,8 @@ function openMenu() {
     <div class="btn" data-f data-k="rep">${t.repeat}<i>${t.rep[S.rep]}</i></div>
     <div class="btn" data-f data-k="auto">${t.auto}<i>${S.auto ? t.on : t.off}</i></div>
     <div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div>
-    <div class="btn gold" data-f data-k="close">${t.close}</div>`;
+    <div class="btn gold" data-f data-k="close">${t.close}</div>
+    <div style="font-size:.95rem;color:var(--mute);max-width:44rem;line-height:1.5;overflow-wrap:anywhere">${t.info}: ${esc(infoText())}</div>`;
   $("menu").classList.add("on"); menuOpen = true;
   const keep = menuPrev; setFocus(keep ? $("mbox").querySelector(`[data-k="${keep}"]`) : $("mbox").querySelector("[data-f]"), true);
 }
@@ -564,7 +640,7 @@ function menuOk() {
   const pr = $("pRep"); pr.style.display = S.rep === "off" ? "none" : ""; pr.textContent = "↻ " + T().rep[S.rep];
   $("pAyah").textContent = `${T().ayah} ${P.ai + 1} / ${DATA.count[P.s]}`;
   const r = recOf(P.folder); $("pRec").textContent = recName(r);
-  if (!P.tm) $("pNote").textContent = T().aoNote;
+  $("pNote").textContent = P.tm ? T().tmNote : T().aoNote;
   renderHints();
   if (!$("arText").dataset.b && !P.ended) renderAyah(P.ai, true);
   openMenu();
@@ -628,13 +704,14 @@ window.NQback = function () {
   return false;
 };
 /* Home button pressed (app goes to background): remember the place */
-window.NQleave = function () { if (P.open) { saveLast(NQ.pos(), true); P.playing = false; } };
+window.NQleave = function () { if (P.open) { saveLast(rawPos(), true); freeze(); P.playing = false; } };
 
 /* ---------- start ---------- */
 loadData();
 scanUsb();
 lastSig = JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
 renderHome();
+setTimeout(() => quaGet(true), 3000);
 </script>
 </body>
 </html>

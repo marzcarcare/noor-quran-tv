@@ -36,13 +36,20 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * Noor Quran TV — plays Quran recitation from a USB pendrive, fully offline.
@@ -401,11 +408,66 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    // ---------- one-time word timing download (QUA, straight from their GitHub release) ----------
+    static final String QUA = "https://github.com/QUD-Technologies/quranic-universal-audio/releases/latest/download/";
+    static final Pattern SLUG = Pattern.compile("^[a-z0-9_]+$");
+    volatile boolean quaBusy = false;
+
+    File quaFile(String slug) { return new File(getFilesDir(), "qua_" + slug + ".json"); }
+
+    void quaDownload(final String slug) {
+        if (!SLUG.matcher(slug).matches() || quaBusy) return;
+        quaBusy = true;
+        new Thread(() -> {
+            boolean ok = false;
+            File tmp = new File(getFilesDir(), "qua.part");
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(QUA + slug + ".zip").openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                if (c.getResponseCode() == 200) try (ZipInputStream z = new ZipInputStream(c.getInputStream())) {
+                    ZipEntry e;
+                    while ((e = z.getNextEntry()) != null) {
+                        if (!e.getName().endsWith("word_timestamps.json.gz")) continue;
+                        GZIPInputStream g = new GZIPInputStream(z);
+                        try (FileOutputStream o = new FileOutputStream(tmp)) {
+                            byte[] buf = new byte[65536];
+                            int n;
+                            while ((n = g.read(buf)) > 0) o.write(buf, 0, n);
+                        }
+                        ok = tmp.length() > 100000 && tmp.renameTo(quaFile(slug));
+                        break;
+                    }
+                }
+            } catch (Exception ex) {
+                ok = false;
+            } finally {
+                if (c != null) c.disconnect();
+                if (!ok) tmp.delete();
+                quaBusy = false;
+            }
+            js("window.onQua&&onQua(" + ok + ")");
+        }).start();
+    }
+
     // ---------- bridge used by index.html ----------
     class Bridge {
         @JavascriptInterface public String scan() { return scanUsb(); }
         @JavascriptInterface public boolean hasPerm() { return hasPermission(); }
         @JavascriptInterface public void askPerm() { ui.post(MainActivity.this::askPermission); }
+
+        @JavascriptInterface public void quaFetch(String slug) { quaDownload(slug); }
+        @JavascriptInterface public String quaRead(String slug) {
+            if (!SLUG.matcher(slug).matches()) return "";
+            try (InputStream in = new FileInputStream(quaFile(slug))) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                return b.toString("UTF-8");
+            } catch (Exception e) { return ""; }
+        }
 
         @JavascriptInterface public String asset(String path) {
             try (InputStream in = getAssets().open(path)) {
