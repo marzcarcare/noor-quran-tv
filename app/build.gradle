@@ -30,3 +30,7 @@ android {
     }
     aaptOptions { noCompress 'json', 'woff2' }
 }
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+}
