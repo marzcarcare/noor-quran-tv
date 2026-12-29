@@ -67,7 +67,8 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
 .empty{max-width:62rem;background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:1.6rem 2rem;line-height:1.6;font-size:1.15rem}
 .empty b{color:var(--gold2)}
 .empty code{background:#151410;padding:.1rem .5rem;border-radius:.4rem;color:#f2cf98;font-family:monospace}
-.empty .btns{display:flex;gap:1rem;margin-top:1.2rem}
+.empty .det{margin-top:1.1rem;font:.85rem/1.45 monospace;color:var(--sand);white-space:pre-wrap;overflow-wrap:anywhere}
+.empty .btns{display:flex;flex-wrap:wrap;gap:1rem;margin-top:1.2rem}
 .foot{margin-top:2rem;color:var(--mute);font-size:.85rem;line-height:1.6}
 
 /* ---------- player (focus mode) ---------- */
@@ -205,7 +206,7 @@ if (!window.NQ) {
   const all = {}; for (let i = 1; i <= 114; i++) all[i] = ["x/" + i, 0];
   window.NQ = {
     scan: () => JSON.stringify({ folders: location.hash.includes("nousb") ? {} : { Mishary_Alafasy: all, Islam_Sobhi: all }, perm: true, roots: ["/storage/DEMO-USB"] }),
-    hasPerm: () => true, askPerm() {},
+    hasPerm: () => true, askPerm() {}, pick() { onPick("none"); }, details: () => "TV: Demo / SMART_TV\nAndroid shown: 14 · real level: API 28\nMounts: [/mnt/usb/sda1]\n/mnt/usb/sda1 → 5 items",
     asset(p) { try { const x = new XMLHttpRequest(); x.open("GET", p, false); x.send(); return x.status < 300 ? x.responseText : ""; } catch (e) { return ""; } },
     play(src, ms) { fake.src = src; fake.at = ms; fake.t0 = performance.now(); fake.playing = true; setTimeout(() => onAudio("playing"), 50); },
     pause() { fake.at = this.pos(); fake.playing = false; onAudio("paused"); },
@@ -232,7 +233,7 @@ const TXT = {
     noUsbT: "Plug in the Noor Quran pendrive",
     noUsbB: `The pendrive must have the folder <code>NoorQuranTV</code> with one folder per reciter, for example <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. After plugging it in, wait a few seconds — this screen updates by itself.`,
     noPermT: "Allow access to the pendrive", noPermB: "Noor Quran TV needs permission to read the audio files on the USB pendrive.",
-    retry: "Check again", allow: "Allow", exit: "Exit",
+    retry: "Check again", pickF: "Choose folder", det: "TV details", hide: "Hide details", noPick: "This TV has no folder picker. Open TV details and take a photo", pickNo: "No Quran audio in that folder. Choose the pendrive or NoorQuranTV", allow: "Allow", exit: "Exit",
     hOk: "Play / Pause", hLR: "Ayah", hUD: "Surah", hMenu: "Hold = Settings", hBack: "Back",
     aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
     fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
@@ -250,7 +251,7 @@ const TXT = {
     noUsbT: "Noor Quran pendrive-ஐ TV-ல் இணைக்கவும்",
     noUsbB: `Pendrive-ல் <code>NoorQuranTV</code> என்ற folder இருக்க வேண்டும்; அதில் ஒவ்வொரு காரிக்கும் ஒரு folder — உதா: <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. இணைத்த பின் சில விநாடிகள் காத்திருங்கள் — இந்த திரை தானாக மாறும்.`,
     noPermT: "Pendrive-ஐ படிக்க அனுமதி தேவை", noPermB: "USB-ல் உள்ள audio file-களை படிக்க Noor Quran TV-க்கு அனுமதி கொடுக்கவும்.",
-    retry: "மீண்டும் பார்", allow: "அனுமதி", exit: "வெளியேறு",
+    retry: "மீண்டும் பார்", pickF: "Folder-ஐ காட்டு", det: "TV விவரம்", hide: "விவரத்தை மறை", noPick: "இந்த TV-ல் folder தேர்வு வசதி இல்லை. TV விவரத்தை photo எடுக்கவும்", pickNo: "அந்த folder-ல் குர்ஆன் audio இல்லை. Pendrive அல்லது NoorQuranTV-ஐ தேர்ந்தெடுக்கவும்", allow: "அனுமதி", exit: "வெளியேறு",
     hOk: "Play / Pause", hLR: "ஆயத்", hUD: "சூரா", hMenu: "அழுத்திப் பிடி = அமைப்பு", hBack: "பின்",
     aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
     fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
@@ -363,6 +364,16 @@ window.onUsbChanged = function () {
   quaGet(true);
 };
 
+/* Answer from the TV's folder picker */
+window.onPick = function (r) {
+  if (r === "none") { toast(T().noPick, 6000); return; }
+  if (r !== "ok") return;
+  lastSig = ""; onUsbChanged();
+  if (!USB.list.length) toast(T().pickNo, 6000);
+};
+/* Some TVs never announce a new pendrive: look again by ourselves while none is found */
+setInterval(() => { if (!USB.list.length && !P.open && !detOn && !document.hidden) onUsbChanged(); }, 10000);
+
 /* ---------- spatial focus (TV remote arrows) ---------- */
 let cur = null;
 const $ = id => document.getElementById(id);
@@ -406,6 +417,7 @@ function moveFocus(dir, root) {
 const fmtT = ms => { ms = Math.max(0, ms | 0); const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+let detOn = false, detText = "";
 function renderHome(keepFocus) {
   const t = T(), body = document.getElementById("homeBody"), pill = document.getElementById("usbPill");
   const prevKey = keepFocus && cur ? cur.dataset.k : null;
@@ -416,7 +428,7 @@ function renderHome(keepFocus) {
   if (!USB.list.length) {
     const noPerm = !USB.perm;
     h += `<div class="empty"><b>${noPerm ? t.noPermT : t.noUsbT}</b><br>${noPerm ? t.noPermB : t.noUsbB}
-      <div class="btns">${noPerm ? `<div class="btn gold" data-f data-k="perm">${t.allow}</div>` : ""}<div class="btn ${noPerm ? "" : "gold"}" data-f data-k="retry">${t.retry}</div><div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div><div class="btn" data-f data-k="exit">${t.exit}</div></div></div>`;
+      <div class="btns">${noPerm ? `<div class="btn gold" data-f data-k="perm">${t.allow}</div>` : ""}<div class="btn ${noPerm ? "" : "gold"}" data-f data-k="retry">${t.retry}</div><div class="btn" data-f data-k="pick">${t.pickF}</div><div class="btn" data-f data-k="det">${detOn ? t.hide : t.det}</div><div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div><div class="btn" data-f data-k="exit">${t.exit}</div></div>${detOn ? `<pre class="det">${esc(detText)}</pre>` : ""}</div>`;
   } else {
     const last = LS.get("last", null);
     if (last && last.s) {
@@ -462,6 +474,8 @@ function renderHome(keepFocus) {
 function homeOk() {
   if (!cur) return;
   const k = cur.dataset.k || "";
+  if (k === "pick") { NQ.pick(); return; }
+  if (k === "det") { detOn = !detOn; detText = detOn ? NQ.details() : ""; renderHome(true); return; }
   if (k === "retry") { lastSig = ""; onUsbChanged(); renderHome(true); return; }
   if (k === "perm") { NQ.askPerm(); return; }
   if (k.startsWith("pl:")) { showPl(k.slice(3)); return; }
@@ -862,7 +876,7 @@ function menuOk() {
 }
 
 let toastT = 0;
-function toast(msg) { const e = $("toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 2200); }
+function toast(msg, ms) { const e = $("toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), ms || 2200); }
 
 /* ---------- keys ---------- */
 const KEYMAP = { 37: "left", 38: "up", 39: "right", 40: "down", 13: "ok", 23: "ok", 66: "ok", 32: "ok", 8: "back", 27: "back" };

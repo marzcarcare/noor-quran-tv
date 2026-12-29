@@ -20,6 +20,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.KeyEvent;
 import android.view.View;
@@ -45,15 +46,20 @@ import androidx.media3.extractor.mp3.Mp3Extractor;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -73,6 +79,7 @@ import java.util.zip.ZipInputStream;
 public class MainActivity extends Activity {
 
     static final String ROOT = "NoorQuranTV";
+    static final String[] KNOWN = {"Mishary_Alafasy", "Yasser_Al_Dosari", "Islam_Sobhi"};
     static final Pattern MP3 = Pattern.compile("^0*(\\d{1,3})\\.mp3$", Pattern.CASE_INSENSITIVE);
 
     WebView web;
@@ -85,10 +92,13 @@ public class MainActivity extends Activity {
     int posBase = 0;
     long posAt = 0;
     String currentSrc = null;
+    volatile String mountedAt = null; // pendrive place announced by the TV
 
     final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
+            // The TV tells us here where it put the pendrive
+            if (Intent.ACTION_MEDIA_MOUNTED.equals(i.getAction()) && i.getData() != null) mountedAt = i.getData().getPath();
             // Give the TV a moment to finish mounting/scanning the pendrive
             ui.postDelayed(() -> js("window.onUsbChanged&&onUsbChanged()"), 1500);
             ui.postDelayed(() -> js("window.onUsbChanged&&onUsbChanged()"), 6000);
@@ -358,7 +368,9 @@ public class MainActivity extends Activity {
                 if (i > 0) roots.add(new File(p.substring(0, i)));
             }
         } catch (Exception ignored) {}
-        for (String base : new String[]{"/storage", "/mnt/media_rw", "/mnt/usb", "/mnt/usb_storage", "/mnt/sdcard", "/mnt"}) {
+        if (mountedAt != null) roots.add(new File(mountedAt));
+        for (String m : mountPoints()) roots.add(new File(m));
+        for (String base : new String[]{"/storage", "/mnt/media_rw", "/mnt/usb", "/mnt/usb_storage", "/mnt/usbhost", "/mnt/udisk", "/mnt/sdcard", "/mnt"}) {
             try {
                 File[] list = new File(base).listFiles();
                 if (list != null) for (File d : list) {
@@ -368,8 +380,128 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {}
         }
+        // Some TVs do not let apps list /mnt or /storage, but the pendrive itself can still be opened by name
+        for (String p : new String[]{"/mnt/usb", "/mnt/usbhost", "/mnt/udisk", "/mnt", "/storage"})
+            for (String n : new String[]{"sda1", "sda", "sda/sda1", "sdb1", "sdb", "sdb/sdb1", "sdc1", "udisk", "udisk0", "udisk1", "usb", "usb0", "usb1", "usbdisk", "usbotg", "usbhost", "usbhost1", "external_storage/sda1"}) {
+                File d = new File(p, n);
+                try { if (d.isDirectory()) roots.add(d); } catch (Exception ignored) {}
+            }
         try { roots.add(Environment.getExternalStorageDirectory()); } catch (Exception ignored) {}
         return roots;
+    }
+
+    /** Every place where this TV has a drive connected, from the system's own mount list. */
+    Set<String> mountPoints() {
+        Set<String> out = new LinkedHashSet<>();
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/self/mounts"))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] w = line.split(" ");
+                if (w.length < 3) continue;
+                String at = w[1].replace("\\040", " "), type = w[2].toLowerCase();
+                boolean disk = type.contains("fat") || type.contains("ntfs") || type.equals("fuseblk") || type.contains("ufsd");
+                boolean place = at.startsWith("/mnt/") || at.startsWith("/storage/") || at.startsWith("/media/");
+                if (at.startsWith("/storage/emulated") || at.startsWith("/storage/self") || at.startsWith("/mnt/runtime")
+                        || at.startsWith("/mnt/user") || at.startsWith("/mnt/pass_through") || at.startsWith("/mnt/installer")
+                        || at.startsWith("/mnt/androidwritable") || at.startsWith("/mnt/vendor")) continue;
+                if (disk || place) out.add(at);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    /** The NoorQuranTV folder on this drive, or up to two folders deeper (some TVs add /sda/sda1). */
+    File findBase(File dir, int depth) {
+        File base = new File(dir, ROOT);
+        if (base.isDirectory()) return base;
+        File[] list = dir.listFiles();
+        if (list == null) return null;
+        for (File d : list) if (d.getName().equalsIgnoreCase(ROOT) && d.isDirectory()) return d;
+        if (depth <= 0 || list.length > 60) return null;
+        for (File d : list) {
+            String n = d.getName();
+            if (n.startsWith(".") || n.equals("Android") || n.equals("emulated") || n.equals("self") || !d.isDirectory()) continue;
+            File b = findBase(d, depth - 1);
+            if (b != null) return b;
+        }
+        return null;
+    }
+
+    // ---------- "Choose folder": the user points to the pendrive with the TV's own file picker ----------
+    static final int PICK = 21;
+
+    void pickFolder() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(i, PICK);
+        } catch (Exception e) {
+            js("window.onPick&&onPick('none')"); // this TV has no file picker
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != PICK) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) { js("window.onPick&&onPick('cancel')"); return; }
+        Uri tree = data.getData();
+        try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
+        getSharedPreferences("usb", MODE_PRIVATE).edit().putString("tree", tree.toString()).apply();
+        js("window.onPick&&onPick('ok')");
+    }
+
+    /** {id, name, "d" for a folder, size} of everything inside one folder of the chosen place */
+    List<String[]> children(Uri tree, String id) {
+        List<String[]> out = new ArrayList<>();
+        String[] proj = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE};
+        try (Cursor c = getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), proj, null, null, null)) {
+            if (c != null) while (c.moveToNext())
+                out.add(new String[]{c.getString(0), String.valueOf(c.getString(1)), DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)) ? "d" : "", String.valueOf(c.getLong(3))});
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    /** Works whether the user chose the pendrive, the NoorQuranTV folder, or one reciter's folder. */
+    void scanTree(Map<String, JSONObject> folders) {
+        String saved = getSharedPreferences("usb", MODE_PRIVATE).getString("tree", null);
+        if (saved == null) return;
+        try {
+            Uri tree = Uri.parse(saved);
+            String id = DocumentsContract.getTreeDocumentId(tree);
+            List<String[]> top = children(tree, id);
+            for (String[] d : top) if (d[2].equals("d") && d[1].equalsIgnoreCase(ROOT)) { id = d[0]; top = children(tree, id); break; }
+            String own = id.substring(Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1);
+            for (String[] d : top) {
+                if (!d[2].equals("d")) { if (!own.isEmpty()) addFromStore(folders, ROOT + "/" + own, d[1], docUri(tree, d[0]), Long.parseLong(d[3])); continue; }
+                if (d[1].startsWith(".") || d[1].equals("Android") || d[1].equals("LOST.DIR")) continue;
+                for (String[] m : children(tree, d[0]))
+                    if (!m[2].equals("d")) addFromStore(folders, ROOT + "/" + d[1], m[1], docUri(tree, m[0]), Long.parseLong(m[3]));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    static String docUri(Uri tree, String id) { return DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(); }
+
+    /** Plain facts about this TV, to photograph when the pendrive is not found. */
+    String tvDetails() {
+        StringBuilder b = new StringBuilder();
+        b.append("TV: ").append(Build.MANUFACTURER).append(" / ").append(Build.MODEL).append("\n");
+        b.append("Android shown: ").append(Build.VERSION.RELEASE).append(" · real level: API ").append(Build.VERSION.SDK_INT).append("\n");
+        b.append("Permission: ").append(hasPermission() ? "yes" : "NO").append(" · Announced: ").append(mountedAt == null ? "-" : mountedAt).append("\n");
+        b.append("Chosen folder: ").append(getSharedPreferences("usb", MODE_PRIVATE).getString("tree", "-")).append("\n");
+        try {
+            if (Build.VERSION.SDK_INT >= 24) for (StorageVolume v : ((StorageManager) getSystemService(Context.STORAGE_SERVICE)).getStorageVolumes())
+                b.append("Volume: ").append(v.getDescription(this)).append(" · ").append(v.getState()).append("\n");
+        } catch (Exception ignored) {}
+        b.append("Mounts: ").append(mountPoints()).append("\n");
+        for (File r : storageRoots()) {
+            String[] l = null;
+            try { l = r.list(); } catch (Exception ignored) {}
+            b.append(r.getAbsolutePath()).append(" → ").append(l == null ? "locked" : l.length + " items").append(findBase(r, 2) != null ? " ✓ " + ROOT : "").append("\n");
+        }
+        return b.toString();
     }
 
     /** {"folders":{"Mishary_Alafasy":{"1":["/storage/ABCD-1234/NoorQuranTV/Mishary_Alafasy/001.mp3",839808],…}}, "roots":[…], "perm":true} */
@@ -379,17 +511,25 @@ public class MainActivity extends Activity {
         // 1) Direct folder listing (works on most TVs)
         for (File r : storageRoots()) {
             try {
-                File base = new File(r, ROOT);
+                File base = findBase(r, 2);
+                if (base == null) continue;
                 File[] subs = base.listFiles();
-                if (subs == null) continue;
+                if (subs == null || subs.length == 0) {
+                    // The folder opens but cannot be listed: try the known reciters by name
+                    subs = new File[KNOWN.length];
+                    for (int i = 0; i < KNOWN.length; i++) subs[i] = new File(base, KNOWN[i]);
+                }
                 seenRoots.put(r.getAbsolutePath());
                 for (File sub : subs) {
                     if (!sub.isDirectory()) continue;
                     File[] files = sub.listFiles();
-                    if (files == null) continue;
+                    if (files == null || files.length == 0) {
+                        files = new File[114];
+                        for (int i = 0; i < 114; i++) files[i] = new File(sub, String.format(Locale.US, "%03d.mp3", i + 1));
+                    }
                     for (File f : files) {
                         Matcher m = MP3.matcher(f.getName());
-                        if (!m.matches()) continue;
+                        if (!m.matches() || !f.isFile()) continue;
                         int n = Integer.parseInt(m.group(1));
                         if (n < 1 || n > 114) continue;
                         JSONObject o = folders.get(sub.getName());
@@ -424,6 +564,8 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
         } catch (Exception ignored) {}
+        // 3) The folder the user chose by hand
+        if (folders.isEmpty()) scanTree(folders);
         try {
             JSONObject out = new JSONObject();
             JSONObject fo = new JSONObject();
@@ -499,6 +641,8 @@ public class MainActivity extends Activity {
     // ---------- bridge used by index.html ----------
     class Bridge {
         @JavascriptInterface public String scan() { return scanUsb(); }
+        @JavascriptInterface public void pick() { ui.post(MainActivity.this::pickFolder); }
+        @JavascriptInterface public String details() { return tvDetails(); }
         @JavascriptInterface public boolean hasPerm() { return hasPermission(); }
         @JavascriptInterface public void askPerm() { ui.post(MainActivity.this::askPermission); }
 
