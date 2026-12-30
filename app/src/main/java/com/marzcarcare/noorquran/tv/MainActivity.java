@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -55,13 +56,16 @@ import java.io.FileReader;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -71,7 +75,7 @@ import java.util.zip.ZipInputStream;
 /**
  * Noor Quran TV — plays Quran recitation from a USB pendrive, fully offline.
  * The screens are drawn by assets/index.html (WebView); this class finds the
- * mp3 files on the pendrive and plays them with ExoPlayer (exact jumps in VBR mp3s).
+ * mp3 files on the pendrive and plays them: ExoPlayer first (exact jumps in VBR mp3s), then the TV's own players.
  *
  * Pendrive layout:  NoorQuranTV/<Reciter_Folder>/001.mp3 … 114.mp3
  */
@@ -220,6 +224,7 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(usbReceiver); } catch (Exception ignored) {}
         currentSrc = null;
         ui.removeCallbacks(ticker);
+        quiet();
         if (player != null) { player.release(); player = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
@@ -237,13 +242,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Three ways to make sound. Cheap TVs often miss a part one of them needs, so when one fails the next is tried:
+    // EXO = ExoPlayer (most exact), SYS = the TV's own player, WEB = the player inside the web screen (own mp3 decoder)
+    static final int EXO = 1, SYS = 2, WEB = 3;
+    static final String[] ENGINE = {"-", "exo", "tv", "web"};
+    int engine = 0;                     // in use now (main thread only)
+    int goodEngine = EXO;               // the one that last worked on this TV
+    boolean wantPlay = false;
+    MediaPlayer sys;
+    boolean sysReady = false;           // sys knows the file; before that it accepts no commands
+    final ArrayDeque<Object[]> plan = new ArrayDeque<>();        // {engine, src} still to try
+    final Map<String, Set<String>> same = new ConcurrentHashMap<>(); // "reciter/surah" -> every address of that file
+    volatile String audioLog = "";
+
     final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            if (player == null || currentSrc == null) return;
-            setPos(player.getCurrentPosition());
-            long d = player.getDuration();
-            if (d != C.TIME_UNSET && d > 0) duration = (int) d;
+            if (currentSrc == null) return;
+            try {
+                if (engine == EXO && player != null) {
+                    setPos(player.getCurrentPosition());
+                    long d = player.getDuration();
+                    if (d != C.TIME_UNSET && d > 0) duration = (int) d;
+                } else if (engine == SYS && sys != null && playing) setPos(sys.getCurrentPosition());
+            } catch (Exception ignored) {}
             ui.postDelayed(this, 100);
         }
     };
@@ -258,47 +280,181 @@ public class MainActivity extends Activity {
         player.setWakeMode(C.WAKE_MODE_LOCAL);
         player.addListener(new Player.Listener() {
             @Override public void onIsPlayingChanged(boolean is) {
+                if (engine != EXO) return;
                 setPos(player.getCurrentPosition());
-                playing = is;
-                if (is) { keepScreenOn(true); js("window.onAudio&&onAudio('playing')"); }
+                if (is) started(); else playing = false;
             }
             @Override public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_ENDED && currentSrc != null) js("window.onAudio&&onAudio('ended')");
+                if (engine == EXO && state == Player.STATE_ENDED && currentSrc != null) js("window.onAudio&&onAudio('ended')");
             }
             @Override public void onPlayerError(PlaybackException e) {
-                playing = false;
-                currentSrc = null;
-                js("window.onAudio&&onAudio('error')");
+                Throwable t = e.getCause();
+                failed(EXO, e.getErrorCodeName() + (t == null ? "" : " " + t.getClass().getSimpleName() + " " + t.getMessage()));
             }
         });
         return player;
     }
 
+    void started() {
+        ui.removeCallbacks(tooSlow);
+        goodEngine = engine;
+        playing = true;
+        keepScreenOn(true);
+        js("window.onAudio&&onAudio('playing')");
+    }
+
+    void failed(int which, String why) {
+        if (which != engine || currentSrc == null) return; // an old one, already given up
+        note(ENGINE[which] + ": " + why);
+        playing = false;
+        final int at = getPos();
+        quiet();
+        ui.post(() -> { if (currentSrc != null && engine == 0) tryNext(at); });
+    }
+
+    void note(String line) {
+        if (line.length() > 160) line = line.substring(0, 160);
+        if (audioLog.length() < 900) audioLog += (audioLog.isEmpty() ? "" : " | ") + line;
+    }
+
+    final Runnable tooSlow = () -> failed(engine, "no sound after 20 s");
+
+    /** Silence whichever player is in use. */
+    void quiet() {
+        ui.removeCallbacks(tooSlow);
+        int was = engine;
+        engine = 0;
+        playing = false;
+        if (was == EXO && player != null) { player.stop(); player.clearMediaItems(); }
+        if (sys != null) { try { sys.release(); } catch (Exception ignored) {} sys = null; }
+        if (was == WEB) js("window.NQweb&&NQweb.stop()");
+    }
+
+    void tryNext(int ms) {
+        Object[] p = plan.poll();
+        if (p == null) {
+            currentSrc = null;
+            keepScreenOn(false);
+            js("window.onAudio&&onAudio('error')");
+            return;
+        }
+        String src = (String) p[1];
+        engine = (Integer) p[0];
+        setPos(ms);
+        if (engine != goodEngine || !audioLog.isEmpty()) ui.postDelayed(tooSlow, 20000);
+        try {
+            Uri uri = src.startsWith("content:") ? Uri.parse(src) : Uri.fromFile(new File(src));
+            if (engine == EXO) {
+                ExoPlayer x = player();
+                x.setMediaItem(MediaItem.fromUri(uri), ms);
+                x.setPlayWhenReady(wantPlay);
+                x.prepare();
+            } else if (engine == SYS) startSys(src, uri, ms);
+            else js("NQweb.start(" + JSONObject.quote(uri.toString()) + "," + ms + "," + wantPlay + ")");
+        } catch (Exception e) {
+            failed(engine, e.getClass().getSimpleName() + " " + e.getMessage());
+        }
+    }
+
+    void startSys(String src, Uri uri, final int ms) throws Exception {
+        final MediaPlayer m = new MediaPlayer();
+        sys = m;
+        sysReady = false;
+        m.setAudioStreamType(AudioManager.STREAM_MUSIC);
+        m.setOnErrorListener((x, a, b) -> { if (x == sys) failed(SYS, "error " + a + "/" + b); return true; });
+        m.setOnCompletionListener(x -> {
+            if (x != sys || currentSrc == null) return;
+            playing = false;
+            js("window.onAudio&&onAudio('ended')");
+        });
+        m.setOnSeekCompleteListener(x -> { if (x == sys) sysGo(); });
+        m.setOnPreparedListener(x -> {
+            if (x != sys) return;
+            sysReady = true;
+            if (x.getDuration() > 0) duration = x.getDuration();
+            int at = getPos(); // the user may have moved meanwhile
+            if (at > 0) sysSeek(at); else sysGo();
+        });
+        if (src.startsWith("content:")) m.setDataSource(this, uri);
+        else {
+            boolean open = false;
+            try (FileInputStream in = new FileInputStream(src)) { m.setDataSource(in.getFD()); open = true; }
+            catch (Exception e) { note("open: " + e.getMessage()); }
+            if (!open) { m.reset(); m.setDataSource(src); } // the TV's player may be allowed where the app is not
+        }
+        m.prepareAsync();
+    }
+
+    void sysGo() {
+        try {
+            setPos(sys.getCurrentPosition());
+            if (wantPlay) { sys.start(); started(); }
+        } catch (Exception e) { failed(SYS, String.valueOf(e)); }
+    }
+
+    void sysSeek(int ms) {
+        playing = false;
+        setPos(ms);
+        if (!sysReady) return; // onPrepared goes to this place
+        try {
+            if (Build.VERSION.SDK_INT >= 26) sys.seekTo((long) ms, MediaPlayer.SEEK_CLOSEST); else sys.seekTo(ms);
+        } catch (Exception e) { failed(SYS, String.valueOf(e)); }
+    }
+
+    void seekAudio(int ms) {
+        if (currentSrc == null) return;
+        setPos(ms);
+        if (engine == EXO && player != null) player.seekTo(ms);
+        else if (engine == SYS && sys != null) sysSeek(ms);
+        else if (engine == WEB) js("NQweb.seek(" + ms + ")");
+    }
+
+    void resumeAudio() {
+        if (currentSrc == null) return;
+        wantPlay = true;
+        if (engine == EXO && player != null) player.play();
+        else if (engine == SYS && sys != null) { if (sysReady && !playing) sysGo(); }
+        else if (engine == WEB) js("NQweb.go()");
+    }
+
+    /** News from the web player (index.html). */
+    void webNews(String ev, int ms, int len) {
+        if (engine != WEB || currentSrc == null) return;
+        if (len > 0) duration = len;
+        if (ev.equals("pos")) { setPos(ms); return; }
+        if (ev.equals("playing")) { setPos(ms); started(); return; }
+        if (ev.equals("wait")) { setPos(ms); playing = false; return; }
+        if (ev.equals("ended")) { playing = false; js("window.onAudio&&onAudio('ended')"); return; }
+        failed(WEB, ev);
+    }
+
     void playAudio(final String src, final int startMs) {
         ui.post(() -> {
-            try {
-                ExoPlayer p = player();
-                setPos(startMs);
-                if (src.equals(currentSrc)) {
-                    boolean was = p.isPlaying();
-                    p.seekTo(startMs);
-                    p.play();
-                    if (was) js("window.onAudio&&onAudio('playing')");
-                } else {
-                    duration = 0;
-                    currentSrc = src;
-                    p.setMediaItem(MediaItem.fromUri(src.startsWith("content:") ? Uri.parse(src) : Uri.fromFile(new File(src))), startMs);
-                    p.prepare();
-                    p.play();
-                    readLength(src);
+            wantPlay = true;
+            if (src.equals(currentSrc) && engine != 0) {
+                boolean was = playing;
+                seekAudio(startMs);
+                if (engine != SYS) resumeAudio();
+                if (was && engine == EXO) js("window.onAudio&&onAudio('playing')");
+            } else {
+                quiet();
+                plan.clear();
+                audioLog = "";
+                duration = 0;
+                currentSrc = src;
+                Set<String> all = new LinkedHashSet<>();
+                all.add(src);
+                for (Set<String> g : same.values()) if (g.contains(src)) { all.addAll(g); break; }
+                for (int e : new int[]{goodEngine, EXO, SYS, WEB}) {
+                    if (e == goodEngine && !plan.isEmpty()) continue;
+                    for (String a : all) plan.add(new Object[]{e, a});
                 }
-                keepScreenOn(true);
-                ui.removeCallbacks(ticker);
-                ui.post(ticker);
-            } catch (Exception ex) {
-                playing = false;
-                js("window.onAudio&&onAudio('error')");
+                tryNext(startMs);
+                readLength(src);
             }
+            keepScreenOn(true);
+            ui.removeCallbacks(ticker);
+            ui.post(ticker);
         });
     }
 
@@ -321,7 +477,11 @@ public class MainActivity extends Activity {
 
     void pauseAudio() {
         ui.post(() -> {
-            if (player != null) { player.pause(); setPos(player.getCurrentPosition()); }
+            wantPlay = false;
+            if (engine == EXO && player != null) { player.pause(); setPos(player.getCurrentPosition()); }
+            else if (engine == SYS && sysReady) try { if (sys.isPlaying()) { sys.pause(); setPos(sys.getCurrentPosition()); } } catch (Exception ignored) {}
+            else if (engine == WEB) js("NQweb.pause()");
+            playing = false;
             keepScreenOn(false);
         });
     }
@@ -329,9 +489,10 @@ public class MainActivity extends Activity {
     void stopAudio() {
         ui.post(() -> {
             currentSrc = null;
+            wantPlay = false;
+            plan.clear();
             ui.removeCallbacks(ticker);
-            if (player != null) { player.stop(); player.clearMediaItems(); }
-            playing = false;
+            quiet();
             keepScreenOn(false);
         });
     }
@@ -507,6 +668,7 @@ public class MainActivity extends Activity {
     /** {"folders":{"Mishary_Alafasy":{"1":["/storage/ABCD-1234/NoorQuranTV/Mishary_Alafasy/001.mp3",839808],…}}, "roots":[…], "perm":true} */
     String scanUsb() {
         Map<String, JSONObject> folders = new LinkedHashMap<>();
+        same.clear();
         JSONArray seenRoots = new JSONArray();
         // 1) Direct folder listing (works on most TVs)
         for (File r : storageRoots()) {
@@ -534,6 +696,7 @@ public class MainActivity extends Activity {
                         if (n < 1 || n > 114) continue;
                         JSONObject o = folders.get(sub.getName());
                         if (o == null) { o = new JSONObject(); folders.put(sub.getName(), o); }
+                        remember(sub.getName(), n, f.getAbsolutePath());
                         if (!o.has(String.valueOf(n))) o.put(String.valueOf(n), new JSONArray().put(f.getAbsolutePath()).put(f.length()));
                     }
                 }
@@ -580,6 +743,14 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** The same file can have several addresses on a TV; if one cannot be opened, another often can. */
+    void remember(String folder, int n, String src) {
+        String k = folder + "/" + n;
+        Set<String> g = same.get(k);
+        if (g == null) { g = Collections.synchronizedSet(new LinkedHashSet<>()); same.put(k, g); }
+        if (g.size() < 4) g.add(src);
+    }
+
     void addFromStore(Map<String, JSONObject> folders, String rel, String name, String src, long size) {
         try {
             if (rel == null || name == null) return;
@@ -591,6 +762,7 @@ public class MainActivity extends Activity {
             if (n < 1 || n > 114) return;
             JSONObject o = folders.get(parts[1]);
             if (o == null) { o = new JSONObject(); folders.put(parts[1], o); }
+            remember(parts[1], n, src);
             if (!o.has(String.valueOf(n))) o.put(String.valueOf(n), new JSONArray().put(src).put(size));
         } catch (Exception ignored) {}
     }
@@ -673,13 +845,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void play(String src, int ms) { playAudio(src, Math.max(0, ms)); }
         @JavascriptInterface public void pause() { pauseAudio(); js("window.onAudio&&onAudio('paused')"); }
         @JavascriptInterface public void resume() {
-            ui.post(() -> { if (player != null && currentSrc != null) player.play(); });
+            ui.post(MainActivity.this::resumeAudio);
         }
         @JavascriptInterface public void stop() { stopAudio(); }
         @JavascriptInterface public void seek(int ms) {
             setPos(ms);
-            ui.post(() -> { if (player != null && currentSrc != null) { player.seekTo(Math.max(0, ms)); setPos(ms); } });
+            ui.post(() -> seekAudio(Math.max(0, ms)));
         }
+        @JavascriptInterface public void web(String ev, int ms, int len) { ui.post(() -> webNews(ev, ms, len)); }
+        @JavascriptInterface public String audioLog() { return ENGINE[engine] + (audioLog.isEmpty() ? "" : " · " + audioLog); }
         @JavascriptInterface public int pos() { return getPos(); }
         @JavascriptInterface public int dur() { return duration; }
         @JavascriptInterface public boolean isPlaying() { return playing; }

@@ -102,7 +102,7 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
 .pst{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-size:1.2rem;flex:none}
 .hints{margin-left:auto;display:flex;gap:1.3rem}
 .hints span b{color:var(--sand2);background:#2a261e;border:1px solid var(--line);border-radius:.4rem;padding:0 .45rem;margin-right:.35rem;font-weight:600}
-#toast{position:absolute;top:1.4rem;left:50%;transform:translateX(-50%);background:#2c2516;border:1px solid var(--gold);color:var(--sand);padding:.6rem 1.4rem;border-radius:1.2rem;font-size:1.2rem;opacity:0;transition:opacity .25s;z-index:9;pointer-events:none}
+#toast{position:absolute;top:1.4rem;left:50%;transform:translateX(-50%);background:#2c2516;border:1px solid var(--gold);color:var(--sand);padding:.6rem 1.4rem;border-radius:1.2rem;font-size:1.2rem;max-width:80%;overflow-wrap:anywhere;opacity:0;transition:opacity .25s;z-index:9;pointer-events:none}
 #toast.on{opacity:1}
 #doneBox{display:none;flex-direction:column;align-items:center;gap:1rem}
 #doneBox b{font-size:2rem;color:var(--gold2)}
@@ -211,7 +211,7 @@ if (!window.NQ) {
     play(src, ms) { fake.src = src; fake.at = ms; fake.t0 = performance.now(); fake.playing = true; setTimeout(() => onAudio("playing"), 50); },
     pause() { fake.at = this.pos(); fake.playing = false; onAudio("paused"); },
     resume() { fake.t0 = performance.now(); fake.playing = true; onAudio("playing"); },
-    stop() { fake.playing = false; },
+    stop() { fake.playing = false; }, web() {}, audioLog: () => "exo",
     seek(ms) { fake.at = ms; fake.t0 = performance.now(); },
     pos() { return Math.round(fake.playing ? fake.at + (performance.now() - fake.t0) * (window.SPEED || 1) : fake.at); },
     dur() { return 600000; }, isPlaying() { return fake.playing; }, version() { return "preview"; }, exit() {}
@@ -745,7 +745,7 @@ function checkDur(d) {
 }
 function infoText() {
   const v = P.tm && P.tm.v, ua = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || "?";
-  return `${P.folder} ${P.s} · timing ${v ? "yes" : "NO"} · size ${P.size}/${(P.tm && P.tm.b) || "-"} · length ${NQ.dur()}/${v ? v[v.length - 1][1] : "-"} · pos ${NQ.pos()}${P.clock ? " (clock)" : ""} · ayah ${P.ai + 1} · web ${ua} · ${NQ.version()}${P.jsErr ? " · ERR " + P.jsErr : ""}`;
+  return `${P.folder} ${P.s} · timing ${v ? "yes" : "NO"} · size ${P.size}/${(P.tm && P.tm.b) || "-"} · length ${NQ.dur()}/${v ? v[v.length - 1][1] : "-"} · pos ${NQ.pos()}${P.clock ? " (clock)" : ""} · ayah ${P.ai + 1} · web ${ua} · player ${NQ.audioLog()} · ${NQ.version()}${P.jsErr ? " · ERR " + P.jsErr : ""}`;
 }
 function curTime() { const t = rawPos(); return performance.now() - P.holdT < 450 ? P.hold + (P.playing ? performance.now() - P.holdT : 0) : t; }
 
@@ -792,11 +792,36 @@ function saveLast(ms, force) {
   LS.set("last", { f: P.folder, name: r ? r.name : P.folder, s: P.s, a: P.ai + 1, ms: Math.max(0, ms | 0), at: Date.now() });
 }
 
+/* Last-resort player: the web screen's own mp3 decoder. MainActivity starts it only when the TV's players fail. */
+window.NQweb = (function () {
+  let a = null, at = 0, want = false, timer = 0;
+  const now = () => a ? Math.round(a.currentTime * 1000) : 0, len = () => a && isFinite(a.duration) ? Math.round(a.duration * 1000) : 0;
+  const say = ev => NQ.web(ev, now(), len());
+  const go = () => { want = true; if (a) { const p = a.play(); if (p && p.catch) p.catch(e => { if (a && e.name !== "AbortError") say("play " + e.name); }); } };
+  return {
+    start(url, ms, play) {
+      this.stop(); at = ms; want = play;
+      const me = a = new Audio(); me.preload = "auto";
+      const on = (ev, f) => me.addEventListener(ev, () => { if (a === me) f(); });
+      on("loadedmetadata", () => { if (at > 0) me.currentTime = at / 1000; if (want) go(); });
+      on("playing", () => say("playing"));
+      on("waiting", () => say("wait"));
+      on("seeked", () => say(me.paused ? "wait" : "playing"));
+      on("ended", () => say("ended"));
+      on("error", () => say("error " + (me.error ? me.error.code + " " + (me.error.message || "") : "?")));
+      timer = setInterval(() => { if (!me.paused && !me.seeking && me.readyState > 2) say("pos"); }, 100);
+      me.src = url; me.load();
+    },
+    go, pause() { want = false; if (a) a.pause(); },
+    seek(ms) { at = ms; if (a && a.readyState > 0) a.currentTime = ms / 1000; },
+    stop() { clearInterval(timer); const x = a; a = null; if (x) { x.pause(); x.removeAttribute("src"); x.load(); } }
+  };
+})();
 window.onAudio = function (ev) {
   if (!P.open) return;
   if (ev === "playing") { if (P.clock || !P.started) holdT(P.hold); P.started = true; P.playing = true; P.err = false; }
   else if (ev === "paused") { freeze(); P.playing = false; saveLast(rawPos()); }
-  else if (ev === "error") { P.playing = false; P.err = true; toast(T().err); }
+  else if (ev === "error") { P.playing = false; P.err = true; toast(T().err + " — " + NQ.audioLog(), 20000); }
   else if (ev === "ended") {
     P.playing = false;
     if (P.q) { if (!P.ended) queueNext(); return; }
