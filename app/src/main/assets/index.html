@@ -205,7 +205,7 @@ if (!window.NQ) {
   const fake = { t0: 0, at: 0, playing: false, src: null };
   const all = {}; for (let i = 1; i <= 114; i++) all[i] = ["x/" + i, 0];
   window.NQ = {
-    scan: () => JSON.stringify({ folders: location.hash.includes("nousb") ? {} : { Mishary_Alafasy: all, Islam_Sobhi: all }, perm: true, roots: ["/storage/DEMO-USB"] }),
+    scan: () => JSON.stringify({ folders: location.hash.includes("nousb") ? {} : { Mishary_Alafasy: all, Islam_Sobhi: all }, perm: true, locked: location.hash.includes("locked") && !window.UNLOCK, roots: ["/storage/DEMO-USB"] }),
     hasPerm: () => true, askPerm() {}, pick() { onPick("none"); }, details: () => "TV: Demo / SMART_TV\nAndroid shown: 14 · real level: API 28\nMounts: [/mnt/usb/sda1]\n/mnt/usb/sda1 → 5 items",
     asset(p) { try { const x = new XMLHttpRequest(); x.open("GET", p, false); x.send(); return x.status < 300 ? x.responseText : ""; } catch (e) { return ""; } },
     play(src, ms) { fake.src = src; fake.at = ms; fake.t0 = performance.now(); fake.playing = true; setTimeout(() => onAudio("playing"), 50); },
@@ -233,6 +233,7 @@ const TXT = {
     noUsbT: "Plug in the Noor Quran pendrive",
     noUsbB: `The pendrive must have the folder <code>NoorQuranTV</code> with one folder per reciter, for example <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. After plugging it in, wait a few seconds — this screen updates by itself.`,
     noPermT: "Allow access to the pendrive", noPermB: "Noor Quran TV needs permission to read the audio files on the USB pendrive.",
+    lockT: "The TV is not letting the app open the pendrive files", lockB: "1. Press <b>Allow</b> and say yes. If the TV's settings page opens: <b>Permissions</b> → <b>Storage / Files</b> → <b>Allow</b>, then press Back.<br>2. Still this screen? Press <b>Exit</b> and open the app again.<br>3. Still not? Press <b>Choose folder</b> and choose the pendrive.",
     retry: "Check again", pickF: "Choose folder", det: "TV details", hide: "Hide details", noPick: "This TV has no folder picker. Open TV details and take a photo", pickNo: "No Quran audio in that folder. Choose the pendrive or NoorQuranTV", allow: "Allow", exit: "Exit",
     hOk: "Play / Pause", hLR: "Ayah", hUD: "Surah", hMenu: "Hold = Settings", hBack: "Back",
     aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
@@ -251,6 +252,7 @@ const TXT = {
     noUsbT: "Noor Quran pendrive-ஐ TV-ல் இணைக்கவும்",
     noUsbB: `Pendrive-ல் <code>NoorQuranTV</code> என்ற folder இருக்க வேண்டும்; அதில் ஒவ்வொரு காரிக்கும் ஒரு folder — உதா: <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. இணைத்த பின் சில விநாடிகள் காத்திருங்கள் — இந்த திரை தானாக மாறும்.`,
     noPermT: "Pendrive-ஐ படிக்க அனுமதி தேவை", noPermB: "USB-ல் உள்ள audio file-களை படிக்க Noor Quran TV-க்கு அனுமதி கொடுக்கவும்.",
+    lockT: "Pendrive file-களை திறக்க TV அனுமதி தரவில்லை", lockB: "1. <b>அனுமதி</b> அழுத்தி சம்மதம் கொடுங்கள். TV-ன் settings பக்கம் திறந்தால்: <b>Permissions</b> → <b>Storage / Files</b> → <b>Allow</b>, பிறகு Back.<br>2. இன்னும் இதே திரையா? <b>வெளியேறு</b> அழுத்தி app-ஐ மீண்டும் திறக்கவும்.<br>3. அப்படியும் வரவில்லையா? <b>Folder-ஐ காட்டு</b> அழுத்தி pendrive-ஐ தேர்ந்தெடுக்கவும்.",
     retry: "மீண்டும் பார்", pickF: "Folder-ஐ காட்டு", det: "TV விவரம்", hide: "விவரத்தை மறை", noPick: "இந்த TV-ல் folder தேர்வு வசதி இல்லை. TV விவரத்தை photo எடுக்கவும்", pickNo: "அந்த folder-ல் குர்ஆன் audio இல்லை. Pendrive அல்லது NoorQuranTV-ஐ தேர்ந்தெடுக்கவும்", allow: "அனுமதி", exit: "வெளியேறு",
     hOk: "Play / Pause", hLR: "ஆயத்", hUD: "சூரா", hMenu: "அழுத்திப் பிடி = அமைப்பு", hBack: "பின்",
     aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
@@ -346,16 +348,16 @@ function scanUsb() {
     list.push({ folder, files, n, name: k ? k.name : folder.replace(/_/g, " "), ta: k ? k.ta : folder.replace(/_/g, " "), style: k ? k.style : "", known: !!k, order: k ? DATA.known.indexOf(k) : 99 });
   }
   list.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-  USB = { folders: r.folders || {}, perm: r.perm !== false, list, roots: r.roots || [] };
+  USB = { folders: r.folders || {}, perm: r.perm !== false, locked: !!r.locked, list, roots: r.roots || [] };
   if (!S.rec || !list.find(x => x.folder === S.rec)) S.rec = list.length ? list[0].folder : S.rec;
 }
 const recOf = f => USB.list.find(x => x.folder === f);
 const recName = r => r ? (S.lang === "ta" ? r.ta : r.name) : "";
 let lastSig = "";
 window.onUsbChanged = function () {
-  const before = JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
+  const before = USB.locked + USB.perm + JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
   scanUsb();
-  const after = JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
+  const after = USB.locked + USB.perm + JSON.stringify(Object.keys(USB.folders).map(k => [k, Object.keys(USB.folders[k]).length]));
   if (before === after && lastSig) return;
   lastSig = after;
   if (P.open && !recOf(P.folder)) { closePlayer(); }
@@ -369,10 +371,10 @@ window.onPick = function (r) {
   if (r === "none") { toast(T().noPick, 6000); return; }
   if (r !== "ok") return;
   lastSig = ""; onUsbChanged();
-  if (!USB.list.length) toast(T().pickNo, 6000);
+  if (!USB.list.length || USB.locked) toast(T().pickNo, 6000);
 };
 /* Some TVs never announce a new pendrive: look again by ourselves while none is found */
-setInterval(() => { if (!USB.list.length && !P.open && !detOn && !document.hidden) onUsbChanged(); }, 10000);
+setInterval(() => { if ((!USB.list.length || USB.locked) && !P.open && !detOn && !document.hidden) onUsbChanged(); }, 10000);
 
 /* ---------- spatial focus (TV remote arrows) ---------- */
 let cur = null;
@@ -425,9 +427,9 @@ function renderHome(keepFocus) {
   if (USB.list.length) { pill.className = "pill ok"; pill.textContent = t.usbOk(USB.list.length); }
   else { pill.className = "pill no"; pill.textContent = t.usbNo; }
   let h = "";
-  if (!USB.list.length) {
-    const noPerm = !USB.perm;
-    h += `<div class="empty"><b>${noPerm ? t.noPermT : t.noUsbT}</b><br>${noPerm ? t.noPermB : t.noUsbB}
+  if (!USB.list.length || USB.locked) {
+    const lock = USB.list.length > 0, noPerm = lock || !USB.perm;
+    h += `<div class="empty"><b>${lock ? t.lockT : noPerm ? t.noPermT : t.noUsbT}</b><br>${lock ? t.lockB : noPerm ? t.noPermB : t.noUsbB}
       <div class="btns">${noPerm ? `<div class="btn gold" data-f data-k="perm">${t.allow}</div>` : ""}<div class="btn ${noPerm ? "" : "gold"}" data-f data-k="retry">${t.retry}</div><div class="btn" data-f data-k="pick">${t.pickF}</div><div class="btn" data-f data-k="det">${detOn ? t.hide : t.det}</div><div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div><div class="btn" data-f data-k="exit">${t.exit}</div></div>${detOn ? `<pre class="det">${esc(detText)}</pre>` : ""}</div>`;
   } else {
     const last = LS.get("last", null);
@@ -821,7 +823,8 @@ window.onAudio = function (ev) {
   if (!P.open) return;
   if (ev === "playing") { if (P.clock || !P.started) holdT(P.hold); P.started = true; P.playing = true; P.err = false; }
   else if (ev === "paused") { freeze(); P.playing = false; saveLast(rawPos()); }
-  else if (ev === "error") { P.playing = false; P.err = true; toast(T().err + " — " + NQ.audioLog(), 20000); }
+  else if (ev === "error") { P.playing = false; P.err = true; toast(T().err + " — " + NQ.audioLog(), 20000);
+    scanUsb(); if (USB.locked) { closePlayer(); lastSig = ""; renderHome(); } }
   else if (ev === "ended") {
     P.playing = false;
     if (P.q) { if (!P.ended) queueNext(); return; }

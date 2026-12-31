@@ -146,20 +146,47 @@ public class MainActivity extends Activity {
         askPermission();
     }
 
+    // Some TVs show a newer Android number than they really have, so the old and the new permission are both asked for
+    static final String[] READ = {Manifest.permission.READ_EXTERNAL_STORAGE, "android.permission.READ_MEDIA_AUDIO"};
+    boolean askedByButton = false;
+
     void askPermission() {
         if (Build.VERSION.SDK_INT < 23 || hasPermission()) return;
-        String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
-        requestPermissions(new String[]{p}, 7);
+        try { requestPermissions(READ, 7); } catch (Exception e) { if (askedByButton) openAppSettings(); }
     }
 
-    boolean hasPermission() {
-        if (Build.VERSION.SDK_INT < 23) return true;
-        String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
-        return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+    boolean granted(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+
+    boolean hasPermission() { return granted(READ[0]) || granted(READ[1]) || allFiles(); }
+
+    boolean allFiles() {
+        try { return Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager(); } catch (Throwable t) { return false; }
+    }
+
+    /** "Allow" button: the normal question first; when the TV does not show it, the TV's own settings page. */
+    void allowPressed() {
+        askedByButton = true;
+        if (!hasPermission()) askPermission();
+        else if (Build.VERSION.SDK_INT >= 30 && !allFiles()) {
+            // allowed, yet the files stay closed: "All files access" is the last key on newer Android
+            try { startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { openAppSettings(); }
+        } else openAppSettings();
+    }
+
+    void openAppSettings() {
+        askedByButton = false;
+        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception e) {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
+        }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        boolean byButton = askedByButton;
+        askedByButton = false;
+        if (byButton && !hasPermission()) openAppSettings();
         js("window.onUsbChanged&&onUsbChanged()");
     }
 
@@ -512,8 +539,8 @@ public class MainActivity extends Activity {
                 StorageManager sm = (StorageManager) getSystemService(Context.STORAGE_SERVICE);
                 for (StorageVolume v : sm.getStorageVolumes()) {
                     File d = null;
-                    if (Build.VERSION.SDK_INT >= 30) d = v.getDirectory();
-                    else {
+                    if (Build.VERSION.SDK_INT >= 30) try { d = v.getDirectory(); } catch (Throwable ignored) {}
+                    if (d == null) {
                         try { d = (File) v.getClass().getMethod("getPathFile").invoke(v); } catch (Exception ignored) {}
                     }
                     if (d != null) roots.add(d);
@@ -650,12 +677,13 @@ public class MainActivity extends Activity {
         StringBuilder b = new StringBuilder();
         b.append("TV: ").append(Build.MANUFACTURER).append(" / ").append(Build.MODEL).append("\n");
         b.append("Android shown: ").append(Build.VERSION.RELEASE).append(" · real level: API ").append(Build.VERSION.SDK_INT).append("\n");
-        b.append("Permission: ").append(hasPermission() ? "yes" : "NO").append(" · Announced: ").append(mountedAt == null ? "-" : mountedAt).append("\n");
+        b.append("Permission: storage ").append(granted(READ[0]) ? "yes" : "NO").append(", audio ").append(granted(READ[1]) ? "yes" : "NO").append(", all files ").append(allFiles() ? "yes" : "NO").append(" · Announced: ").append(mountedAt == null ? "-" : mountedAt).append("\n");
         b.append("Chosen folder: ").append(getSharedPreferences("usb", MODE_PRIVATE).getString("tree", "-")).append("\n");
         try {
             if (Build.VERSION.SDK_INT >= 24) for (StorageVolume v : ((StorageManager) getSystemService(Context.STORAGE_SERVICE)).getStorageVolumes())
                 b.append("Volume: ").append(v.getDescription(this)).append(" · ").append(v.getState()).append("\n");
         } catch (Exception ignored) {}
+        b.append("Open test: ").append(same.isEmpty() ? "no files seen" : lockedWhy.isEmpty() ? "OK" : lockedWhy).append("\n");
         b.append("Mounts: ").append(mountPoints()).append("\n");
         for (File r : storageRoots()) {
             String[] l = null;
@@ -726,9 +754,13 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception ignored) {}
             }
-        } catch (Exception ignored) {}
-        // 3) The folder the user chose by hand
-        if (folders.isEmpty()) scanTree(folders);
+        } catch (Throwable ignored) {}
+        // 3) The folder the user chose by hand (also when the files are seen but the TV refuses to open them)
+        lockedWhy = folders.isEmpty() ? "" : whyLocked();
+        if (folders.isEmpty() || !lockedWhy.isEmpty()) {
+            scanTree(folders);
+            lockedWhy = folders.isEmpty() ? "" : whyLocked();
+        }
         try {
             JSONObject out = new JSONObject();
             JSONObject fo = new JSONObject();
@@ -736,6 +768,7 @@ public class MainActivity extends Activity {
             out.put("folders", fo);
             out.put("roots", seenRoots);
             out.put("perm", hasPermission());
+            out.put("locked", !lockedWhy.isEmpty());
             out.put("sdk", Build.VERSION.SDK_INT);
             return out.toString();
         } catch (Exception e) {
@@ -743,12 +776,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    volatile String lockedWhy = ""; // files are seen, but none of them can be opened: the TV's answer
+
+    /** Really opens a file or two. Seeing a file name does not mean that the TV lets us read it. */
+    String whyLocked() {
+        String why = "";
+        int tried = 0;
+        for (Set<String> g : same.values()) {
+            for (String src : new ArrayList<>(g)) {
+                try (InputStream in = src.startsWith("content:") ? getContentResolver().openInputStream(Uri.parse(src)) : new FileInputStream(src)) {
+                    if (in != null && in.read() >= 0) return "";
+                    why = "empty file " + src;
+                } catch (Exception e) { why = e.getClass().getSimpleName() + " " + e.getMessage(); }
+            }
+            if (++tried >= 3) break;
+        }
+        return why;
+    }
+
     /** The same file can have several addresses on a TV; if one cannot be opened, another often can. */
     void remember(String folder, int n, String src) {
         String k = folder + "/" + n;
         Set<String> g = same.get(k);
         if (g == null) { g = Collections.synchronizedSet(new LinkedHashSet<>()); same.put(k, g); }
-        if (g.size() < 4) g.add(src);
+        if (g.size() < 8) g.add(src);
     }
 
     void addFromStore(Map<String, JSONObject> folders, String rel, String name, String src, long size) {
@@ -816,7 +867,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void pick() { ui.post(MainActivity.this::pickFolder); }
         @JavascriptInterface public String details() { return tvDetails(); }
         @JavascriptInterface public boolean hasPerm() { return hasPermission(); }
-        @JavascriptInterface public void askPerm() { ui.post(MainActivity.this::askPermission); }
+        @JavascriptInterface public void askPerm() { ui.post(MainActivity.this::allowPressed); }
 
         @JavascriptInterface public void quaFetch(String slug) { quaDownload(slug); }
         @JavascriptInterface public String quaRead(String slug) {
@@ -861,6 +912,13 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName + " (build " + getPackageManager().getPackageInfo(getPackageName(), 0).versionCode + ")"; }
             catch (Exception e) { return ""; }
         }
-        @JavascriptInterface public void exit() { ui.post(() -> { stopAudio(); finish(); }); }
+        @JavascriptInterface public void exit() {
+            ui.post(() -> {
+                stopAudio();
+                finish();
+                // some TVs apply a new permission only when the app starts completely fresh
+                if (!lockedWhy.isEmpty()) ui.postDelayed(() -> android.os.Process.killProcess(android.os.Process.myPid()), 400);
+            });
+        }
     }
 }
