@@ -2,6 +2,7 @@
 // Runs on GitHub Actions before the APK is built. Data comes from the phone app's "packs" release
 // (marzcarcare/noor-quran-app) so both apps use exactly the same text.
 import fs from "node:fs/promises";
+import { buildTajweed, mapWord } from "./tajweed.mjs";
 
 const PACKS = process.env.NQ_PACKS || "https://github.com/marzcarcare/noor-quran-app/releases/download/packs/";
 const API = "https://api.quran.com/api/v4";
@@ -54,6 +55,17 @@ for (const id of ["tr-133"]) {
 for (const id of ["tm-7", "tm-97"]) { // Mishary Alafasy, Yasser Al-Dosari
   const tm = packs[id].data.surahs;
   COUNTS.forEach((n, i) => { const x = tm[i + 1]; if (!x || x.v.length !== n || x.v.some(a => !a)) throw new Error(`${id}: timing incomplete, surah ${i + 1}`); });
+}
+
+// 4b) tajweed colours, matched to the Mushaf words
+{
+  const tj = await get(PACKS + "script-tajweed.json"), data = {};
+  const have = Object.fromEntries(Object.entries(words).filter(([k]) => tj.data[k]));
+  Object.assign(data, buildTajweed(tj.data, have));
+  if (Object.keys(data).length !== 6236) throw new Error("tajweed incomplete: " + Object.keys(data).length);
+  if (mapWord.lost.length > 10) throw new Error("tajweed: " + mapWord.lost.length + " words could not be matched");
+  await fs.writeFile(`${OUT}/tajweed.json`, JSON.stringify({ data }));
+  console.log("tajweed ready, unmatched words:", mapWord.lost.length);
 }
 
 for (const [id, p] of Object.entries(packs)) await fs.writeFile(`${OUT}/${id}.json`, JSON.stringify(p));

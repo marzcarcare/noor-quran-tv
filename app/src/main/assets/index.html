@@ -84,6 +84,13 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
 #arText .w{transition:color .15s,text-shadow .15s;padding:0 .04em;border-radius:.3em}
 #arText .w.done{color:#b9ae97}
 #arText .w.now{color:var(--gold2);text-shadow:0 0 .5em rgba(231,200,115,.45)}
+/* tajweed: letters have their own colours, so the word being recited is shown with a soft box instead */
+.t-s{color:#8f8a80}.t-b{color:#5bb0ff}.t-c{color:#7f8cff}.t-d{color:#ff6fae}.t-q{color:#ff6a5f}.t-g{color:#ff9d3c}
+.t-k{color:#d58bff}.t-i{color:#3fe0e6}.t-n{color:#5fd873}.t-w{color:#23b48b}
+#arText.tj .w.now{color:var(--sand);text-shadow:none;background:rgba(231,200,115,.2);box-shadow:0 .09em 0 -.02em var(--gold2)}
+#arText.tj .w.done{color:var(--sand);opacity:.72}
+#tjBar{flex-shrink:0;display:none;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--sand2)}
+#tjBar span{margin:0 .7rem;white-space:nowrap}
 #arText .end{color:var(--gold);font-size:.7em;margin:0 .2em}
 #trBox{max-width:78rem;display:flex;flex-direction:column;gap:.7rem;flex-shrink:0}
 #stage.long #arBox{height:46%;overflow:hidden;align-items:flex-start}
@@ -169,6 +176,7 @@ h2{font-size:1.15rem;color:var(--gold);letter-spacing:.14em;text-transform:upper
   </div>
   <div id="stage">
     <div id="arBox"><div id="arText" class="ar"></div></div>
+    <div id="tjBar"></div>
     <div id="trBox"></div>
     <div id="pNote" class="note" style="display:none"></div>
     <div id="doneBox"><b id="doneT"></b><span id="doneS"></span></div>
@@ -233,10 +241,12 @@ const TXT = {
     noUsbT: "Plug in the Noor Quran pendrive",
     noUsbB: `The pendrive must have the folder <code>NoorQuranTV</code> with one folder per reciter, for example <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. After plugging it in, wait a few seconds — this screen updates by itself.`,
     noPermT: "Allow access to the pendrive", noPermB: "Noor Quran TV needs permission to read the audio files on the USB pendrive.",
-    lockT: "The TV is not letting the app open the pendrive files", lockB: "1. Press <b>Allow</b> and say yes. If the TV's settings page opens: <b>Permissions</b> → <b>Storage / Files</b> → <b>Allow</b>, then press Back.<br>2. Still this screen? Press <b>Exit</b> and open the app again.<br>3. Still not? Press <b>Choose folder</b> and choose the pendrive.",
+    lockT: "The TV is not letting the app open the pendrive files", lockB: "1. Press <b>Allow</b> and say yes. If the TV's settings page opens: <b>Permissions</b> → <b>Storage / Files</b> → <b>Allow</b>, then press Back.<br>2. Still this screen? Press <b>Exit</b> and open the app again.<br>3. Still not? Install <b>NoorQuranTV-Easy.apk</b> and open <b>Noor Quran TV Easy</b>, or press <b>Choose folder</b>.",
     retry: "Check again", pickF: "Choose folder", det: "TV details", hide: "Hide details", noPick: "This TV has no folder picker. Open TV details and take a photo", pickNo: "No Quran audio in that folder. Choose the pendrive or NoorQuranTV", allow: "Allow", exit: "Exit",
     hOk: "Play / Pause", hLR: "Ayah", hUD: "Surah", hMenu: "Hold = Settings", hBack: "Back",
     aoNote: "Audio only for this reciter — use ◀ ▶ to follow the ayahs", tmNote: "This mp3 differs from the timed one — the ayah may run early or late",
+    tjw: "Tajweed colours", size: "Text size", sizes: ["Normal", "Large", "Extra large"],
+    tjr: { s: "Silent", b: "Madd 2·4·6", c: "Madd 4–5", d: "Madd 6", q: "Qalqalah", g: "Ghunnah", k: "Ikhfa", i: "Iqlab", n: "Idgham + ghunnah", w: "Idgham, no ghunnah" },
     fin: "Surah complete", finS: "▼ next surah · Back for home", err: "This file could not be played", menuT: "Settings", close: "Close",
     pls: "Playlists", now: "Now", doneT: "✓ Done today", pl: { morning: "Morning", evening: "Evening", sleep: "Before sleep", friday: "Friday", daily: "Daily" },
     play: "Play", over: "Start over", recit: "Reciter", asHome: "Same as home", add: "Add surah", reset: "Original list", min: n => `≈ ${n} min`, items: n => `${n} item${n === 1 ? "" : "s"}`, kursi: "Ayat al-Kursi", ayahs: "Ayahs", times: n => `× ${n}`,
@@ -252,10 +262,12 @@ const TXT = {
     noUsbT: "Noor Quran pendrive-ஐ TV-ல் இணைக்கவும்",
     noUsbB: `Pendrive-ல் <code>NoorQuranTV</code> என்ற folder இருக்க வேண்டும்; அதில் ஒவ்வொரு காரிக்கும் ஒரு folder — உதா: <code>NoorQuranTV/Mishary_Alafasy/001.mp3</code>. இணைத்த பின் சில விநாடிகள் காத்திருங்கள் — இந்த திரை தானாக மாறும்.`,
     noPermT: "Pendrive-ஐ படிக்க அனுமதி தேவை", noPermB: "USB-ல் உள்ள audio file-களை படிக்க Noor Quran TV-க்கு அனுமதி கொடுக்கவும்.",
-    lockT: "Pendrive file-களை திறக்க TV அனுமதி தரவில்லை", lockB: "1. <b>அனுமதி</b> அழுத்தி சம்மதம் கொடுங்கள். TV-ன் settings பக்கம் திறந்தால்: <b>Permissions</b> → <b>Storage / Files</b> → <b>Allow</b>, பிறகு Back.<br>2. இன்னும் இதே திரையா? <b>வெளியேறு</b> அழுத்தி app-ஐ மீண்டும் திறக்கவும்.<br>3. அப்படியும் வரவில்லையா? <b>Folder-ஐ காட்டு</b> அழுத்தி pendrive-ஐ தேர்ந்தெடுக்கவும்.",
+    lockT: "Pendrive file-களை திறக்க TV அனுமதி தரவில்லை", lockB: "1. <b>அனுமதி</b> அழுத்தி சம்மதம் கொடுங்கள். TV-ன் settings பக்கம் திறந்தால்: <b>Permissions</b> → <b>Storage / Files</b> → <b>Allow</b>, பிறகு Back.<br>2. இன்னும் இதே திரையா? <b>வெளியேறு</b> அழுத்தி app-ஐ மீண்டும் திறக்கவும்.<br>3. அப்படியும் வரவில்லையா? <b>NoorQuranTV-Easy.apk</b> install செய்து <b>Noor Quran TV Easy</b>-ஐ திறக்கவும்; அல்லது <b>Folder-ஐ காட்டு</b> அழுத்தவும்.",
     retry: "மீண்டும் பார்", pickF: "Folder-ஐ காட்டு", det: "TV விவரம்", hide: "விவரத்தை மறை", noPick: "இந்த TV-ல் folder தேர்வு வசதி இல்லை. TV விவரத்தை photo எடுக்கவும்", pickNo: "அந்த folder-ல் குர்ஆன் audio இல்லை. Pendrive அல்லது NoorQuranTV-ஐ தேர்ந்தெடுக்கவும்", allow: "அனுமதி", exit: "வெளியேறு",
     hOk: "Play / Pause", hLR: "ஆயத்", hUD: "சூரா", hMenu: "அழுத்திப் பிடி = அமைப்பு", hBack: "பின்",
     aoNote: "இந்த காரிக்கு audio மட்டும் — ◀ ▶ அழுத்தி ஆயத்தை பின்தொடருங்கள்", tmNote: "இந்த mp3 வேறு பதிப்பு — ஆயத் சற்று முன்பின் ஆகலாம்",
+    tjw: "தஜ்வீத் நிறங்கள்", size: "எழுத்து அளவு", sizes: ["சாதாரணம்", "பெரிது", "மிகப் பெரிது"],
+    tjr: { s: "ஓதப்படாது", b: "மத் 2·4·6", c: "மத் 4–5", d: "மத் 6", q: "கல்கலா", g: "குன்னா", k: "இக்ஃபா", i: "இக்லாப்", n: "இத்காம் + குன்னா", w: "இத்காம் (குன்னா இல்லை)" },
     fin: "சூரா முடிந்தது", finS: "▼ அடுத்த சூரா · Back = முகப்பு", err: "இந்த file-ஐ play செய்ய முடியவில்லை", menuT: "அமைப்புகள்", close: "மூடு",
     pls: "Playlist-கள்", now: "இப்போது", doneT: "✓ இன்று முடிந்தது", pl: { morning: "காலை", evening: "மாலை", sleep: "தூங்கும் முன்", friday: "வெள்ளி", daily: "தினசரி" },
     play: "Play", over: "முதலிலிருந்து", recit: "காரி", asHome: "முகப்பில் உள்ளவர்", add: "சூரா சேர்", reset: "பழைய பட்டியல்", min: n => `≈ ${n} நிமிடம்`, items: n => `${n} பகுதி`, kursi: "ஆயத்துல் குர்ஸி", ayahs: "ஆயத்", times: n => `× ${n}`,
@@ -268,9 +280,9 @@ const TXT = {
 /* ---------- saved settings (only settings + last place; no users) ---------- */
 const LS = { get(k, d) { try { const v = localStorage.getItem("nqtv_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem("nqtv_" + k, JSON.stringify(v)); } catch (e) {} } };
-const S = { lang: LS.get("lang", "en"), tr: LS.get("tr", "ta") === "none" ? "none" : "ta", rep: LS.get("rep", "off"), auto: LS.get("auto", true), rec: LS.get("rec", null) };
+const S = { lang: LS.get("lang", "en"), tr: LS.get("tr", "ta") === "none" ? "none" : "ta", rep: LS.get("rep", "off"), auto: LS.get("auto", true), tj: LS.get("tj", true), size: LS.get("size", 0), rec: LS.get("rec", null) };
 const T = () => TXT[S.lang] || TXT.en;
-const saveSet = () => { for (const k of ["lang", "tr", "rep", "auto", "rec"]) LS.set(k, S[k]); };
+const saveSet = () => { for (const k of ["lang", "tr", "rep", "auto", "rec", "tj", "size"]) LS.set(k, S[k]); };
 
 /* ---------- data inside the app ---------- */
 const DATA = { words: null, ta: null, count: [], tm: {} };
@@ -281,6 +293,43 @@ function loadData() {
   const C = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
   for (let s = 1; s <= 114; s++) DATA.count[s] = C[s - 1];
   const cfg = loadJson("reciters.json"); DATA.known = (cfg && cfg.reciters) || [];
+}
+/* tajweed colours (read only when switched on: saves memory on small TVs) */
+function tajweedOf(key) {
+  if (!S.tj) return null;
+  if (DATA.tj === undefined) { const j = loadJson("data/tajweed.json"); DATA.tj = j ? j.data : null; }
+  return DATA.tj && DATA.tj[key];
+}
+const AR_MARK = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/;
+const OLD_WEB = +((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || 99) < 77;
+/* One word with coloured letters. rule = "from,to,rule;…" */
+function tjWord(w, rule, old) {
+  if (!rule) return esc(w);
+  const c = Array.from(w), col = c.map(() => "");
+  rule.split(";").forEach(x => { const [a, b, r] = x.split(","); for (let i = +a; i < +b; i++) col[i] = r; });
+  if (old) {
+    // Old web screens draw each coloured piece separately: keep signs with their letter, and lam-alef together
+    for (let i = 1; i < c.length; i++) if (AR_MARK.test(c[i])) col[i] = col[i - 1];
+    let lam = -1;
+    for (let i = 0; i < c.length; i++) {
+      if (AR_MARK.test(c[i])) continue;
+      if (lam >= 0 && /[اأإآٱ]/.test(c[i])) { const r = col[i] || col[lam]; for (let j = lam; j < c.length && (j <= i || AR_MARK.test(c[j])); j++) col[j] = r; }
+      lam = c[i] === "ل" ? i : -1;
+    }
+  }
+  let h = "";
+  for (let i = 0; i < c.length;) {
+    let e = i + 1; while (e < c.length && col[e] === col[i]) e++;
+    let t = c.slice(i, e).join("");
+    if (old) {
+      const joins = (p, q) => { while (p > 0 && AR_MARK.test(c[p])) p--; return q < c.length && !/[اأإآٱدذرزوؤءةى\u200c]/.test(c[p]) && !/[ء\u200c]/.test(c[q]); };
+      if (i && joins(i - 1, i)) t = "\u200d" + t;
+      if (joins(e - 1, e)) t += "\u200d";
+    }
+    h += col[i] ? `<span class="t-${col[i]}">${esc(t)}</span>` : old && col.some(Boolean) ? `<span>${esc(t)}</span>` : esc(t);
+    i = e;
+  }
+  return h;
 }
 function timingOf(folder) {
   if (folder in DATA.tm) return DATA.tm[folder];
@@ -458,6 +507,8 @@ function renderHome(keepFocus) {
     }
     h += `</div><h2>${t.settings}</h2><div class="setrow">
       <div class="btn" data-f data-k="tr">${t.trans}<i>${t.tr[S.tr]}</i></div>
+      <div class="btn" data-f data-k="tj">${t.tjw}<i>${S.tj ? t.on : t.off}</i></div>
+      <div class="btn" data-f data-k="size">${t.size}<i>${t.sizes[S.size] || t.sizes[0]}</i></div>
       <div class="btn" data-f data-k="rep">${t.repeat}<i>${t.rep[S.rep]}</i></div>
       <div class="btn" data-f data-k="auto">${t.auto}<i>${S.auto ? t.on : t.off}</i></div>
       <div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div>
@@ -486,6 +537,8 @@ function homeOk() {
   if (k === "lang") { S.lang = S.lang === "ta" ? "en" : "ta"; saveSet(); renderHome(true); return; }
   if (k === "tr") { const o = ["ta", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; saveSet(); renderHome(true); return; }
   if (k === "rep") { const o = ["off", "ayah", "surah"]; S.rep = o[(o.indexOf(S.rep) + 1) % o.length]; saveSet(); renderHome(true); return; }
+  if (k === "tj") { S.tj = !S.tj; saveSet(); renderHome(true); return; }
+  if (k === "size") { S.size = (S.size + 1) % 3; saveSet(); renderHome(true); return; }
   if (k === "auto") { S.auto = !S.auto; saveSet(); renderHome(true); return; }
   if (k.startsWith("rec:")) { S.rec = k.slice(4); saveSet(); renderHome(true); return; }
   if (k.startsWith("s:")) { openPlayer(S.rec, +k.slice(2), 0, 0); return; }
@@ -621,7 +674,7 @@ function queueNext(dir) {
   // finished: ✓ for today
   NQ.stop(); P.playing = false; P.ended = true;
   progSet(q.id, { done: 1 });
-  $("arBox").style.display = "none"; $("trBox").style.display = "none"; $("pNote").style.display = "none";
+  $("arBox").style.display = "none"; $("trBox").style.display = "none"; $("tjBar").style.display = "none"; $("pNote").style.display = "none";
   $("doneBox").style.display = "flex"; $("doneT").textContent = "✓ " + T().pl[q.id] + " · " + T().plFin; $("doneS").textContent = T().plFinS;
 }
 /* last ayah index (0-based) and end time of an "ayahs only" step */
@@ -685,7 +738,12 @@ function renderAyah(ai, force) {
   P.ai = ai; P.wordsRendered = ai;
   const key = s + ":" + (ai + 1), words = (DATA.words && DATA.words[key]) || [];
   const ar = $("arText");
-  ar.innerHTML = words.map((w, i) => `<span class="w" data-i="${i + 1}">${esc(w)}</span>`).join(" ") + ` <span class="end">${toArNum(ai + 1)}</span>`;
+  const tj = tajweedOf(key), bar = $("tjBar");
+  ar.classList.toggle("tj", !!tj);
+  const used = {}; if (tj) tj.forEach(r => r && r.split(";").forEach(x => { used[x.slice(-1)] = 1; }));
+  bar.innerHTML = Object.keys(T().tjr).filter(r => used[r]).map(r => `<span><b class="t-${r}">●</b> ${T().tjr[r]}</span>`).join("");
+  bar.style.display = bar.innerHTML ? "flex" : "none";
+  ar.innerHTML = words.map((w, i) => `<span class="w" data-i="${i + 1}">${tj ? tjWord(w, tj[i], OLD_WEB) : esc(w)}</span>`).join(" ") + ` <span class="end">${toArNum(ai + 1)}</span>`;
   const tb = $("trBox"); let th = "";
   if (S.tr === "ta") th += `<div class="tr ta" lang="ta">${esc(DATA.ta[key] || "")}</div>`;
   tb.innerHTML = th;
@@ -696,10 +754,10 @@ function renderAyah(ai, force) {
 function fitAyah() {
   const stage = $("stage"), ar = $("arText"), ab = $("arBox"), tb = $("trBox"), trs = [...tb.querySelectorAll(".tr")];
   stage.classList.remove("long"); P.long = false;
-  const none = !trs.length, max = none ? 5 : 4.2, min = P.tm ? 2.3 : 1.5, trMin = P.tm ? 1.15 : 0.8, note = $("pNote").offsetHeight;
-  const gap = parseFloat(getComputedStyle(stage).rowGap) || 20, room = stage.clientHeight - gap * 2 - note;
+  const none = !trs.length, z = [1, 1.25, 1.5][S.size] || 1, max = (none ? 5 : 4.2) * z, min = P.tm ? 2.3 * z : 1.5, trMin = P.tm ? 1.15 * (1 + (z - 1) * 0.6) : 0.8, trMax = 1.5 * (1 + (z - 1) * 0.6), note = $("pNote").offsetHeight + $("tjBar").offsetHeight;
+  const gap = parseFloat(getComputedStyle(stage).rowGap) || 20, room = stage.clientHeight - gap * ($("tjBar").offsetHeight ? 3 : 2) - note;
   let k = 1;
-  const apply = () => { ar.style.fontSize = Math.max(min, max * k) + "rem"; trs.forEach(e => { e.style.fontSize = Math.max(trMin, 1.5 * Math.min(1, k * 1.25)) + "rem"; }); };
+  const apply = () => { ar.style.fontSize = Math.max(min, max * k) + "rem"; trs.forEach(e => { e.style.fontSize = Math.max(trMin, trMax * Math.min(1, k * 1.25)) + "rem"; }); };
   apply();
   while (ar.offsetHeight + tb.offsetHeight > room && k > min / max) { k -= 0.04; apply(); }
   if (ar.offsetHeight + tb.offsetHeight > room) {
@@ -724,7 +782,7 @@ function followLong(t, seg) {
 function toArNum(n) { return String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
 function showBism(on) {
   const ar = $("arText");
-  if (on) { if (!ar.dataset.b) { ar.dataset.b = "1"; ar.innerHTML = `<span class="bism">${BISM}</span>`; $("trBox").innerHTML = ""; P.wordsRendered = -1; } }
+  if (on) { if (!ar.dataset.b) { ar.dataset.b = "1"; ar.innerHTML = `<span class="bism">${BISM}</span>`; $("trBox").innerHTML = ""; $("tjBar").style.display = "none"; P.wordsRendered = -1; } }
   else if (ar.dataset.b) { delete ar.dataset.b; renderAyah(P.ai, true); }
 }
 function holdT(ms) { P.hold = ms; P.holdT = performance.now(); }
@@ -834,7 +892,7 @@ window.onAudio = function (ev) {
     P.ended = true;
     saveLast(0, true);
     if (nx) LS.set("last", { f: P.folder, name: r ? r.name : P.folder, s: nx, a: 1, ms: 0, at: Date.now() });
-    $("arBox").style.display = "none"; $("trBox").style.display = "none"; $("pNote").style.display = "none";
+    $("arBox").style.display = "none"; $("trBox").style.display = "none"; $("tjBar").style.display = "none"; $("pNote").style.display = "none";
     $("doneBox").style.display = "flex"; $("doneT").textContent = T().fin + " · " + SN[P.s - 1]; $("doneS").textContent = T().finS;
   }
 };
@@ -877,6 +935,8 @@ function openMenu() {
   const t = T();
   $("mbox").innerHTML = `<h3>${t.menuT}</h3>
     <div class="btn" data-f data-k="tr">${t.trans}<i>${t.tr[S.tr]}</i></div>
+    <div class="btn" data-f data-k="tj">${t.tjw}<i>${S.tj ? t.on : t.off}</i></div>
+    <div class="btn" data-f data-k="size">${t.size}<i>${t.sizes[S.size] || t.sizes[0]}</i></div>
     <div class="btn" data-f data-k="rep">${t.repeat}<i>${t.rep[S.rep]}</i></div>
     <div class="btn" data-f data-k="auto">${t.auto}<i>${S.auto ? t.on : t.off}</i></div>
     <div class="btn" data-f data-k="lang">${t.lang}<i>${S.lang === "ta" ? "தமிழ்" : "English"}</i></div>
@@ -891,6 +951,8 @@ function menuOk() {
   if (k === "close") { closeMenu(); return; }
   if (k === "tr") { const o = ["ta", "none"]; S.tr = o[(o.indexOf(S.tr) + 1) % o.length]; }
   if (k === "rep") { const o = ["off", "ayah", "surah"]; S.rep = o[(o.indexOf(S.rep) + 1) % o.length]; }
+  if (k === "tj") S.tj = !S.tj;
+  if (k === "size") S.size = (S.size + 1) % 3;
   if (k === "auto") S.auto = !S.auto;
   if (k === "lang") S.lang = S.lang === "ta" ? "en" : "ta";
   saveSet(); menuPrev = k;

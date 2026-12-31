@@ -59,7 +59,7 @@ $mish = Join-Path $base "Mishary_Alafasy"
 $yass = Join-Path $base "Yasser_Al_Dosari"
 $sobh = Join-Path $base "Islam_Sobhi"
 New-Item -ItemType Directory -Force -Path $mish, $yass, $sobh | Out-Null
-foreach ($f in @("NoorQuranTV.apk", "Install-Guide-Tamil-English.txt")) {
+foreach ($f in @("NoorQuranTV.apk", "NoorQuranTV-Easy.apk", "Install-Guide-Tamil-English.txt")) {
   $src = Join-Path $here $f
   if (Test-Path $src) { Copy-Item $src (Join-Path $root $f) -Force; Write-Host "Copied $f" }
 }

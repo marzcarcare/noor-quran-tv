@@ -22,6 +22,10 @@
   5. Install ஆனதும் TV முகப்பில் "Noor Quran TV" தெரியும்.
   6. முதல் முறை திறக்கும்போது "audio file-களை படிக்க அனுமதி" கேட்கும் — Allow அழுத்தவும்.
 
+"Pendrive file-களை திறக்க TV அனுமதி தரவில்லை" என்று வந்தால்
+  Pendrive-ல் உள்ள NoorQuranTV-Easy.apk-ஐ install செய்து, "Noor Quran TV Easy"-ஐ திறக்கவும்.
+  (அனுமதி settings இல்லாத சில TV-களுக்காக. மற்ற TV-களுக்கு NoorQuranTV.apk போதும்.)
+
 தினமும் பயன்படுத்த
   • Pendrive இணைத்து "Noor Quran TV" திறக்கவும். காரியை தேர்ந்தெடுத்து, சூராவை தேர்ந்தெடுத்து OK.
   • மீண்டும் திறக்கும்போது "தொடரவா?" — கடைசியாக நிறுத்திய இடத்திலிருந்தே தொடரும்.
@@ -44,3 +48,4 @@ ENGLISH
   Remote: OK = play/pause · hold OK = settings · ◀ ▶ = ayah · ▲ ▼ = surah · Back = home.
   The app remembers where you stopped ("Continue").
   Playlists (morning, evening, before sleep, Friday, daily) are on the home screen; open one to play or change it.
+  If the TV does not let the app open the pendrive files, install NoorQuranTV-Easy.apk and open "Noor Quran TV Easy".

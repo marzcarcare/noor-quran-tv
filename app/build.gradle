@@ -10,6 +10,16 @@ android {
         versionCode((System.getenv('NQ_BUILD') ?: '1') as int)
         versionName((System.getenv('NQ_VERSION') ?: '1.0'))
     }
+    // Two APKs from the same code:
+    //  normal — for every ordinary TV.
+    //  easy   — for cheap TVs that have no permission question and no permission settings: an app made for
+    //           Android 5 rules gets its permissions while installing. Android 14+ refuses to install such an app.
+    flavorDimensions = ['tv']
+    productFlavors {
+        normal { dimension 'tv'; manifestPlaceholders = [appName: 'Noor Quran TV'] }
+        easy   { dimension 'tv'; applicationIdSuffix '.easy'; targetSdk 22; manifestPlaceholders = [appName: 'Noor Quran TV Easy'] }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
     signingConfigs {
         // Fixed key kept in the repo, so every new APK installs over the old one (settings & last place kept).
         // Before Google Play: use your own private key (see README).

@@ -47,14 +47,15 @@ jobs:
         run: |
           gradle --no-daemon assembleRelease
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/NoorQuranTV.apk
+          cp app/build/outputs/apk/normal/release/app-normal-release.apk out/NoorQuranTV.apk
+          cp app/build/outputs/apk/easy/release/app-easy-release.apk out/NoorQuranTV-Easy.apk
           ls -la out
 
       # 3) USB kit = APK + Windows pendrive maker + install guide, in one zip
       - name: USB kit
         run: |
           mkdir -p kit/NoorQuranTV-USB-Kit
-          cp out/NoorQuranTV.apk usb/* kit/NoorQuranTV-USB-Kit/
+          cp out/NoorQuranTV.apk out/NoorQuranTV-Easy.apk usb/* kit/NoorQuranTV-USB-Kit/
           cd kit && zip -r ../out/NoorQuranTV-USB-Kit.zip NoorQuranTV-USB-Kit && cd ..
           ls -la out
 
@@ -74,4 +75,4 @@ jobs:
           else
             gh release create tv --title "Noor Quran TV ${{ env.NQ_VERSION }} (build ${{ github.run_number }})" --notes "$NOTES" --latest
           fi
-          gh release upload tv out/NoorQuranTV.apk out/NoorQuranTV-USB-Kit.zip --clobber
+          gh release upload tv out/NoorQuranTV.apk out/NoorQuranTV-Easy.apk out/NoorQuranTV-USB-Kit.zip --clobber
